@@ -1,126 +1,149 @@
-<p align="center">
-  <a href="https://github.com/songquanpeng/go-file"><img src="https://user-images.githubusercontent.com/39998050/108494937-1a573e80-72e3-11eb-81c3-5545d7c2ed6e.jpg" width="200" height="200" alt="go-file"></a>
-</p>
-
 <div align="center">
 
 # Go File
 
-_✨ 文件分享工具，仅单个可执行文件，开箱即用，可用于局域网内分享文件和文件夹，直接跑满本地带宽 ✨_  
+**轻量、单文件、开箱即用的自托管文件分享、本地目录浏览与图床服务**
+
+[![License](https://img.shields.io/github/license/jkjoy/go-file?color=4967d8)](https://github.com/jkjoy/go-file/blob/master/LICENSE)
+[![Release](https://img.shields.io/github/v/release/jkjoy/go-file?color=7c3aed)](https://github.com/jkjoy/go-file/releases/latest)
+[![Docker GHCR](https://img.shields.io/badge/ghcr.io-jkjoy%2Fgo--file-06b6d4?logo=github)](https://github.com/jkjoy/go-file/pkgs/container/go-file)
+[![Docker Hub](https://img.shields.io/badge/docker.io-jkjoy%2Fgo--file-2496ed?logo=docker)](https://hub.docker.com/r/jkjoy/go-file)
 
 </div>
 
-<p align="center">
-  <a href="https://raw.githubusercontent.com/songquanpeng/go-file/master/LICENSE">
-    <img src="https://img.shields.io/github/license/songquanpeng/go-file?color=brightgreen" alt="license">
-  </a>
-  <a href="https://github.com/songquanpeng/go-file/releases/latest">
-    <img src="https://img.shields.io/github/v/release/songquanpeng/go-file?color=brightgreen&include_prereleases" alt="release">
-  </a>
-  <a href="https://github.com/songquanpeng/go-file/releases/latest">
-    <img src="https://img.shields.io/github/downloads/songquanpeng/go-file/total?color=brightgreen&include_prereleases" alt="release">
-  </a>
-  <a href="https://hub.docker.com/repository/docker/justsong/go-file">
-    <img src="https://img.shields.io/docker/pulls/justsong/go-file?color=brightgreen" alt="docker pull">
-  </a>
-  <a href="https://goreportcard.com/report/github.com/songquanpeng/go-file">
-  <img src="https://goreportcard.com/badge/github.com/songquanpeng/go-file" alt="GoReportCard">
-  </a>
-</p>
+---
 
-<p align="center">
-  <a href="https://github.com/songquanpeng/go-file/projects/1">开发规划</a>
-  ·
-  <a href="https://github.com/songquanpeng/go-file/releases">程序下载</a>
-  ·
-  <a href="https://github.com/songquanpeng/gofile-launcher">启动器下载</a>
-  ·
-  <a href="https://github.com/songquanpeng/gofile-cli">CLI 下载</a>
-  ·
-  <a href="https://iamazing.cn/page/LAN-SHARE-使用教程">使用教程</a>
-  ·
-  <a href="#演示">截图展示</a>
-</p>
+## 功能特性
 
-> **Note**：推荐使用官方的 [Go File 启动器](https://github.com/songquanpeng/gofile-launcher)，免去命令行操作。
+- **单文件部署**：基于 Go 与 `embed.FS`，全部模板与静态资源内嵌于单一可执行文件，无需 Node.js 或外部构建流程。
+- **统一 Nebula 前端**：零 CSS 框架依赖，支持明暗双模式自动跟随系统与完整移动端适配，静态资源自动附加内容指纹实现长缓存。
+- **文件与纯文本分享**：支持多文件拖拽上传、实时进度与中途取消；未选文件仅填描述时自动创建文本分享；支持二维码扫码、直链复制与文件类型彩色徽标。
+- **在线预览**：无需下载即可直接预览图片（PNG / JPG / GIF / WebP / SVG / AVIF）、音视频、PDF 及常见代码与纯文本文件。
+- **本地目录浏览（`/explorer`）**：支持挂载指定本地目录，提供面包屑导航、当前目录即时筛选与 `README.md` 自动渲染。
+- **内置图床（`/image`）**：支持多图拖拽、选择与剪贴板直接粘贴截图，上传后展示缩略图并一键复制直链 / Markdown / HTML，支持 API 接入 Typora 与 PicGo。
+- **在线视频（`/video`）**：通过 `--video` 挂载本地视频目录，提供面包屑与侧边播放列表（支持 MP4 / WebM / Ogg / MKV）。
+- **持久化访问统计**：默认启用，数据直接写入 SQLite（WAL 模式）或 MySQL（无需 Redis），保留近 30 天记录；管理后台提供 PV / UV 趋势图表与高频 URL / IP 排行。
+- **权限、安全与 Token API**：支持按访客 / 普通用户 / 管理员配置上传与下载权限；支持 Token 鉴权、敏感操作二次确认及可选 Redis 限流。
 
-## 特点
-1. 无需配置环境，仅单个可执行文件，**直接双击即可开始使用**。
-2. 自动打开浏览器，分享文件快人一步。
-3. 提供**二维码**，可供移动端扫描下载文件，告别手动输入链接。
-4. 支持**分享本地文件夹**。
-5. 适配移动端。
-6. 内置**图床**，支持直接粘贴上传图片，提供图片上传 API。
-7. 内置**视频播放**页面，可用于在其他设备上在线博客自己电脑上的视频，轻松跨设备在线看视频。
-8. 支持**拖拽上传，拷贝上传**。
-9. 允许对不同类型的用户设置文件访问权限限制。
-10. 访问频率限制。
-11. 支持 Token API 验证，便于与其他系统整合。
-12. 为不熟悉命令行的用户制作了**启动器**，[详见此处](https://github.com/songquanpeng/gofile-launcher)。
-13. **支持 PicGo**，插件搜索 `gofile` 即可安装，[详见此处](https://github.com/songquanpeng/picgo-plugin-gofile)。
-14. 配套 CLI 工具，支持命令行上传文件，支持 P2P 模式文件分享，[详见此处](https://github.com/songquanpeng/gofile-cli)。
-15. Docker 一键部署：`docker run -d --restart always -p 3000:3000 -e TZ=Asia/Shanghai -v /home/ubuntu/data/go-file:/data justsong/go-file`
+---
 
-## 使用方法
-> v0.3.3 以及之前版本的使用方法请[点击此处](https://github.com/songquanpeng/go-file/tree/52e8303e33e99bbcaf583d2d5a5bb0ec197bc676#使用方法)。
+## 快速开始
 
-直接双击即可使用，默认端口为 `3000`，程序在第一次启动时会自动创建管理员账户，用户名为 `admin`，密码为 `123456`，记得登录后到 `管理页面` 下的 `账户管理` 标签页中更改你的用户密码。
+### 1. Docker 部署（推荐）
 
-之后程序将自动为你打开浏览器，点击右上角的 `上传` 按钮即可上传，支持拖放上传，支持同时上传多个文件。
+同时提供 **GitHub Container Registry (GHCR)** 与 **Docker Hub** 镜像：
 
-**进阶使用：**
-1. 如果要修改端口，启动时请指定 `port` 参数：`./go-file.exe --port 80`。
-2. 如果需要分享文件夹，启动时请指定 `path` 参数：`./go-file.exe --path ./this/is/a/path`，之后点击导航栏上的 `文件` 即可。
-3. 如果需要分享本地的视频资源，加 `video` 参数：`./go-file.exe --video ./this/is/a/path`，之后点击导航栏上的 `视频` 即可。
-4. 如果需要启用访问速率控制，需要在启动前设置 Redis 连接字符串环境变量 `REDIS_CONN_STRING`，例如：`redis://default:redispw@localhost:49153`。 
-5. 如果想使用 MySQL，需要先登录 MySQL 创建一个空的数据库 `gofile`，然后设置 `SQL_DSN` 环境变量即可，例如：`root:123456@tcp(localhost:3306)/gofile`。
-6. 修改默认的 SQLite 数据库文件的位置，请设置 `SQLITE_PATH` 环境变量，默认在工作目录下，名称为 `go-file.db`。
-7. 设置会话密钥（默认随机生成），请设置 `SESSION_SECRET` 环境变量。
-8. 设置文件上传路径（默认为工作目录下面的 `upload` 目录），请设置 `UPLOAD_PATH` 环境变量。
-9. 禁止自动打开浏览器，启动时请指定 `no-browser` 参数：`./go-file.exe --no-browser true`。
-10. 访问统计默认开启，数据保存在 SQLite / MySQL 中（无需 Redis），保留最近 30 天。管理员可在 `管理 → 系统状况` 查看访问趋势、PV / UV、高频访问 URL 与 IP，并可在 `系统设置 → 统计设置` 中关闭。
-11. 如果想要使用 Token 访问 API，请先前往个人账户管理页面生成 Token，之后在请求时加上 `Authorization` HTTP 头部，值为 `YOUR_TOKEN` 或者 `Bearer YOUR_TOKEN`。
-    + 例如作为 Typora 的 Image Uploader：[./script/typora.py](./script/typora.py)
+```bash
+# 使用 GHCR 镜像
+docker run -d \
+  --name go-file \
+  --restart unless-stopped \
+  -p 3000:3000 \
+  -e TZ=Asia/Shanghai \
+  -v /path/to/data:/data \
+  ghcr.io/jkjoy/go-file:latest
+```
 
-**如果你不知道怎么加参数：**
-1. 打开 go-file 所在的文件夹，
-2. 按住 shift 并右键空白区域，
-3. 选择`在此处打开 PowerShell`（如果是 Windows 11 的话则需要先点击`显示更多选项`），
-4. 在打开的终端中输入：`./go-file --port 80 --video ./path/to/video`
+也可将镜像地址替换为 Docker Hub：`jkjoy/go-file:latest`。
 
-建议直接使用[启动器](https://github.com/songquanpeng/gofile-launcher)。
+#### Docker Compose 示例
 
-**使用 Docker 进行部署：**
-执行：`docker run -d --restart always -p 3000:3000 -e TZ=Asia/Shanghai -v /home/ubuntu/data/go-file:/data justsong/go-file`
+```yaml
+services:
+  go-file:
+    image: ghcr.io/jkjoy/go-file:latest
+    container_name: go-file
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      TZ: Asia/Shanghai
+      SESSION_SECRET: change-this-to-a-random-string
+    volumes:
+      - ./data:/data
+```
 
-数据将会保存在宿主机的 `/home/ubuntu/data/go-file` 目录。
+### 2. 二进制运行
 
-**注意：**
-1. 如果主机有多个 ip 地址，请使用 host 参数指定一个其他设备可访问的 ip 地址，如：`go-file.exe --host xxx.xxx.xxx.xxx`，否则二维码将生成错误。
-2. 默认配置下访客可以上传和下载文件，可在 `管理` -> `系统设置` 中修改权限配置。
-3. 如果是公网部署，务必记得第一时间更改默认密码！ 
+前往 [Releases](https://github.com/jkjoy/go-file/releases) 下载对应平台（Linux amd64/arm64、macOS、Windows）的可执行文件并直接运行：
 
-## 前端界面
+```bash
+chmod +x go-file
+./go-file --port 3000 --no-browser
+```
 
-内置统一、零依赖的 **Nebula（星云渐变）** 前端界面：紫青粉品牌渐变、圆角卡片布局、明暗双模式自适应（跟随系统）并完整适配移动端；文件列表支持按扩展名着色的类型徽标与在线预览（图片、音视频、PDF、常见代码与纯文本），文件浏览与视频页提供面包屑导航和目录筛选，图床支持多图拖拽/粘贴与缩略图预览。
+- 默认监听 `http://localhost:3000`。
+- 首次启动会自动创建默认管理员账号：**用户名 `admin`，密码 `123456`**。
+- **公网部署请务必第一时间登录后台（`系统管理 → 账户管理`）修改默认密码，并按需调整访客上传/下载权限。**
 
-- 所有 HTML 模板与静态资源（`common/public/`）仍内嵌于单个可执行文件中，并自动计算静态资源内容指纹用于长缓存。
-- 无需额外前端构建工具，修改后重新编译即可生效。
+### 3. 从源码编译
 
-## 演示
-在线试用（用户名为 `admin`，密码为 `123456`）：https://go-file.onrender.com
+需要 Go 1.19+ 及 CGO 环境（用于 SQLite）：
 
-注意，以下展示图片可能没有得到及时跟新。
-![index page](https://user-images.githubusercontent.com/39998050/178138784-2fc53a83-917d-4d2e-9aad-6c6c796bd9c8.png)
-![file page](https://user-images.githubusercontent.com/39998050/178138792-1d9256f2-2ada-43c4-b646-28a93a919596.png)
-![image page](https://user-images.githubusercontent.com/39998050/178138803-2a4da042-c29a-47c5-9e71-ebfac02cdf48.png)
-![video page](https://user-images.githubusercontent.com/39998050/177032588-8946abde-a8da-45a2-a389-c16dba9cea34.png)
-![setting page](https://user-images.githubusercontent.com/39998050/178138817-3f9caf95-ffc9-45fe-b2af-32c4a2e7b085.png)
-![setting page 2](https://user-images.githubusercontent.com/39998050/178138833-d10e6f5a-aeea-4af3-8ae1-c0b3ab1d92f7.png)
+```bash
+git clone https://github.com/jkjoy/go-file.git
+cd go-file
+go test ./...
+go build -ldflags "-s -w" -o go-file .
+```
 
-[启动器](https://github.com/songquanpeng/gofile-launcher)截图：
+---
 
-![launcher](https://raw.githubusercontent.com/songquanpeng/gofile-launcher/main/demo.png)
+## 配置参考
 
-## 其他
-[Node.js 版本在此](https://github.com/songquanpeng/lan-share)
+### 命令行参数
+
+| 参数 | 默认值 | 说明 |
+| --- | --- | --- |
+| `--port` | `3000` | 服务监听端口 |
+| `--host` | 自动探测 | 指定外部可访问的 IP 或域名（多网卡主机建议指定，确保二维码链接正确） |
+| `--path` | `upload` | 「文件」浏览页（`/explorer`）挂载的本地根目录 |
+| `--video` | `upload` | 「视频」播放页（`/video`）挂载的本地视频目录 |
+| `--no-browser` | `false` | 启动时不自动打开浏览器 |
+| `--log-dir` | 空（控制台） | 日志输出目录 |
+| `--enable-p2p` | `false` | 是否启用 P2P 中继服务 |
+| `--p2p-port` | `9377` | P2P 服务端口 |
+| `--version` | - | 输出当前版本号并退出 |
+| `--help` | - | 输出命令行帮助信息 |
+
+示例：
+
+```bash
+./go-file --port 8080 --host 192.168.1.10 --path /srv/share --video /srv/videos --no-browser
+```
+
+### 环境变量
+
+| 变量名 | 默认值 | 说明 |
+| --- | --- | --- |
+| `PORT` | 读取 `--port` | 覆盖监听端口（常用于容器或 PaaS 平台） |
+| `UPLOAD_PATH` | `upload` | 文件、图床及默认浏览根目录路径 |
+| `SQLITE_PATH` | `go-file.db` | SQLite 数据库文件路径（容器内默认位于 `/data/go-file.db`） |
+| `SQL_DSN` | 空 | MySQL DSN（如 `user:pass@tcp(host:3306)/gofile`），设置后自动切换为 MySQL |
+| `REDIS_CONN_STRING` | 空 | Redis 连接串（如 `redis://default:password@localhost:6379`），设置后启用 Redis 会话存储与频率限制 |
+| `SESSION_SECRET` | 每次随机生成 | 会话签名密钥，建议生产环境固定设置以防重启后登录失效 |
+| `GIN_MODE` | `release` | 设为 `debug` 时启用 Gin 调试日志 |
+
+---
+
+## API 与图床集成
+
+登录后台 `系统管理 → 账户管理` 点击 **生成新的 Token** 后，即可在请求头中通过 `Authorization: <YOUR_TOKEN>` 或 `Authorization: Bearer <YOUR_TOKEN>` 调用接口：
+
+| 接口 | 方法 | 说明 |
+| --- | --- | --- |
+| `/api/file` | `POST` | 上传文件（`multipart/form-data`，字段 `file`、`description`、`path`） |
+| `/api/file` | `DELETE` | 删除文件（需登录或 Token） |
+| `/api/image` | `POST` | 上传图片到图床（`multipart/form-data`，字段 `image`） |
+| `/api/image` | `DELETE` | 删除图床图片（需登录或 Token） |
+| `/api/stat/summary` | `GET` | 获取访问统计汇总（管理员，支持 `?days=7`） |
+| `/status` | `GET` | 获取服务版本与运行状态 |
+
+- **Typora 图床上传脚本**：参见 [script/typora.py](./script/typora.py)
+- **PicGo 插件**：可配合 [picgo-plugin-gofile](https://github.com/songquanpeng/picgo-plugin-gofile) 使用
+
+---
+
+## 致谢与协议
+
+本项目基于 [songquanpeng/go-file](https://github.com/songquanpeng/go-file) 进行界面重构与功能增强，源代码遵循 [MIT License](./LICENSE) 协议开源。
