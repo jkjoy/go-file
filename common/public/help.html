@@ -1,68 +1,42 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 {{template "header" .}}
 <body>
-<div>
+<div class="app-shell">
     {{template "nav" .}}
-    <div class="container">
-        <div class="normal-container">
-            <article id="messageToast" class="message is-danger" style="display: none">
-                <div class="message-body" id="messageToastText">
-
-                </div>
-            </article>
-            {{template "progress"}}
-            <div class="box">
-                <div class="table-container">
-                    <div class="box">
-                        <article class="media">
-                            <div class="media-content">
-                                <div class="content">
-                                    <div class="page-card-title" style="color: #368CCB;">Go File {{.option.Version}} 帮助文档</div>
-                                    <div class="page-card-text">
-                                        <h4>基本功能</h4>
-                                        <ul>
-                                            <li>
-                                                上传文件：点击右上角的上传按钮进行上传，支持多文件上传，拖拽上传。当你在「文件」页面上传时，会上传到当前显示的路径下；在其他页面上传则上传到默认路径。
-                                            </li>
-                                            <li>下载文件：点击下载图标即可。</li>
-                                            <li>搜索文件：导航栏右上角搜索栏，按回车搜索，关键词可以是文件名，上传日期，上传者和描述信息。注意该搜索栏自动获取焦点。</li>
-                                            <li>删除文件：点击删除图标即可。</li>
-                                        </ul>
-
-                                        <h4>进阶功能</h4>
-                                        <ul>
-                                            <li>内置图床：支持多文件粘贴上传，拖拽上传。</li>
-                                            <li>视频播放：展示的视频文件的根目录为你在程序启动时使用 <code>--video</code>
-                                                参数指定的路径，当前支持三种格式（MP4，WebM，Ogg）。
-                                            </li>
-                                        </ul>
-
-                                        <h4>其他</h4>
-                                        如果本项目对你有意义，<a target="_blank"
-                                                      href="https://github.com/songquanpeng/go-file">请支持该项目</a>，
-                                        <del>这是我继续维护的主要动力</del>
-                                        ，谢谢 :)。
-
-                                        <ul>
-                                            <li>项目主页：<a href="https://github.com/songquanpeng/go-file">https://github.com/songquanpeng/go-file</a>
-                                            </li>
-                                            <li>博客页面：<a href="https://iamazing.cn/page/LAN-SHARE-使用教程">Go File 使用教程</a>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
-                    </div>
-                </div>
+    <main class="main-content">
+        <div class="container">
+            <div id="messageToast" class="alert is-hidden" role="alert">
+                <div id="messageToastText"></div>
             </div>
+            {{template "progress"}}
+
+            <article class="card prose">
+                <h1 class="help-title">Go File {{.option.Version}} 使用帮助</h1>
+
+                <h4>基本功能</h4>
+                <ul>
+                    <li><strong>上传文件</strong>：点击顶部导航栏「上传」按钮，支持多文件选择与拖拽上传。在「文件」浏览页上传时将保存至当前目录，其余页面将保存至默认上传目录。若不选文件仅填写描述，将自动创建纯文本分享。</li>
+                    <li><strong>预览与下载</strong>：点击文件名即可在线预览常见图片、音视频、PDF 与代码/文本文件；点击操作栏可扫码、复制直链或直接下载。</li>
+                    <li><strong>搜索文件</strong>：使用顶部搜索框按回车检索，支持匹配文件名、上传日期、上传者与描述信息。</li>
+                    <li><strong>文件管理</strong>：登录后可浏览目录、通过面包屑与即时筛选快速定位文件，并在首页执行带二次确认的安全删除。</li>
+                </ul>
+
+                <h4>进阶功能</h4>
+                <ul>
+                    <li><strong>内置图床</strong>：支持多图选择、拖拽与剪贴板直接粘贴截图，上传后即时预览缩略图并一键复制直链、Markdown 与 HTML 代码。</li>
+                    <li><strong>在线视频</strong>：展示通过 <code>--video</code> 参数指定的视频目录，支持 MP4、WebM、Ogg、MKV 等格式。</li>
+                </ul>
+
+                <h4>相关链接</h4>
+                <ul>
+                    <li>项目主页：<a href="https://github.com/songquanpeng/go-file" target="_blank" rel="noopener">github.com/songquanpeng/go-file</a></li>
+                </ul>
+            </article>
         </div>
-    </div>
+    </main>
     {{template "footer" .}}
 </div>
-
 {{template "modal"}}
-
 </body>
 </html>

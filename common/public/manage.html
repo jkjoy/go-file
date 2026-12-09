@@ -1,602 +1,667 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 {{template "header" .}}
 <body>
-<div>
+<div class="app-shell">
     {{template "nav" .}}
-    <div class="container">
-        <div class="normal-container">
-            <article id="messageToast" class="message is-danger" style="display: none">
-                <div class="message-body" id="messageToastText">
-
-                </div>
-            </article>
+    <main class="main-content">
+        <div class="container">
+            <div id="messageToast" class="alert is-hidden" role="alert">
+                <div id="messageToastText"></div>
+            </div>
             {{template "progress"}}
-            <div class="box" style="padding-top: 0">
-                <div class="table-container">
-                    <div class="box" style="padding-top: 0">
-                        <script>
-                            // Credit: https://codepen.io/t7team/pen/ZowdRN
-                            function openTab(e, tabName) {
-                                window.history.pushState("", "", `/manage?tab=${tabName}`);
-                                let i, x, tabLinks;
-                                x = document.getElementsByClassName('content-tab');
-                                for (i = 0; i < x.length; i++) {
-                                    x[i].style.display = 'none';
-                                }
-                                tabLinks = document.getElementsByClassName('tab');
-                                for (i = 0; i < x.length; i++) {
-                                    if (tabLinks[i]) {
-                                        tabLinks[i].className = tabLinks[i].className.replace(' is-active', '');
-                                    }
-                                }
-                                document.getElementById(tabName).style.display = 'block';
-                                e.className += ' is-active';
-                            }
-                        </script>
-                        <article class="media">
-                            <div class="media-content">
-                                <div class="content">
-                                    <div>
-                                        <div class="tabs">
-                                            <ul style="margin-left: 0">
-                                                {{if .isAdmin}}
-                                                <li id="statusTabList" class="tab" onclick="openTab(this,'statusTab')">
-                                                    <a>系统状况</a></li>
-                                                <li id="userTabList" class="tab" onclick="openTab(this,'userTab')"><a>账户管理</a></li>
-                                                <li id="fileTabList" class="tab" onclick="openTab(this,'fileTab')"><a>文件管理</a></li>
-                                                <li id="settingTabList" class="tab" onclick="openTab(this,'settingTab')"><a>系统设置</a></li>
-                                                {{else}}
-                                                <li id="userTabList" class="tab" onclick="openTab(this,'userTab')"><a>账户管理</a>
-                                                </li>
-                                                <li id="fileTabList" class="tab" onclick="openTab(this,'fileTab')"><a>文件管理</a></li>
-                                                {{end}}
-                                            </ul>
-                                        </div>
-                                        {{if .isAdmin}}
-                                        <div id="statusTab" class="content-tab" style="display: block;">
-                                        {{else}}
-                                        <div id="statusTab" class="content-tab" style="display: none;">
-                                        {{end}}
-                                            <div class="field is-grouped is-grouped-multiline">
-                                                <div class="control">
-                                                    <div class="tags has-addons">
-                                                        <span class="tag is-dark">系统运行时间</span>
-                                                        <span class="tag is-info">{{.uptime}}</span>
-                                                    </div>
-                                                </div>
 
-                                                <div class="control">
-                                                    <div class="tags has-addons">
-                                                        <span class="tag is-dark">系统内存占用</span>
-                                                        <span class="tag is-info">{{.memory}}</span>
-                                                    </div>
-                                                </div>
+            <div class="card">
+                <div class="tabs-nav" role="tablist" aria-label="系统管理选项卡">
+                    {{if .isAdmin}}
+                    <button id="statusTabList" class="tab-btn" type="button" role="tab" data-tab="statusTab">系统状况</button>
+                    <button id="userTabList" class="tab-btn" type="button" role="tab" data-tab="userTab">账户管理</button>
+                    <button id="fileTabList" class="tab-btn" type="button" role="tab" data-tab="fileTab">文件管理</button>
+                    <button id="settingTabList" class="tab-btn" type="button" role="tab" data-tab="settingTab">系统设置</button>
+                    {{else}}
+                    <button id="userTabList" class="tab-btn" type="button" role="tab" data-tab="userTab">账户管理</button>
+                    <button id="fileTabList" class="tab-btn" type="button" role="tab" data-tab="fileTab">文件管理</button>
+                    {{end}}
+                </div>
 
-                                                <div class="control">
-                                                    <div class="tags has-addons">
-                                                        <span class="tag is-dark">注册用户数</span>
-                                                        <span class="tag is-success">{{.userNum}}</span>
-                                                    </div>
-                                                </div>
+                {{if .isAdmin}}
+                <section id="statusTab" class="tab-panel" role="tabpanel">
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-label">系统运行时间</div>
+                            <div class="metric-value">{{.uptime}}</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">系统内存占用</div>
+                            <div class="metric-value">{{.memory}}</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">注册用户数</div>
+                            <div class="metric-value">{{.userNum}}</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">上传文件数</div>
+                            <div class="metric-value">{{.fileNum}}</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">上传图片数</div>
+                            <div class="metric-value">{{.imageNum}}</div>
+                        </div>
+                    </div>
 
-                                                <div class="control">
-                                                    <div class="tags has-addons">
-                                                        <span class="tag is-dark">上传文件数</span>
-                                                        <span class="tag is-primary">{{.fileNum}}</span>
-                                                    </div>
-                                                </div>
-                                                <div class="control">
-                                                    <div class="tags has-addons">
-                                                        <span class="tag is-dark">上传图片数</span>
-                                                        <span class="tag is-primary">{{.imageNum}}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <button id="checkUpdateBtn" class="button is-light" onclick="checkUpdate()">检查更新</button>
-                                            <script src="/public/lib/marked.umd.min.js"></script>
-                                            <script>
-                                                async function checkUpdate() {
-                                                    let currentVersion = "{{.option.Version}}";
-                                                    let checkUpdateBtn = document.getElementById("checkUpdateBtn");
-                                                    checkUpdateBtn.className += " is-loading";
-                                                    let res = await fetch("https://api.github.com/repos/songquanpeng/go-file/releases/latest");
-                                                    res = await res.json();
-                                                    if (res.tag_name === currentVersion) {
-                                                        showToast("已是最新版本");
-                                                    } else {
-                                                        let html = marked.parse(res.body);
-                                                        html += `<div class="field is-grouped is-grouped-right">`;
-                                                        res.assets.forEach(function (asset) {
-                                                            html += `<div class="control">
-                                                                <a class="button is-light" href="${asset.browser_download_url}" download="${asset.name}">下载 ${asset.name}</a>
-                                                            </div>`;
-                                                        });
-                                                        html += `</div>`;
-                                                        showGeneralModal(`新版本：${res.tag_name}`, html);
-                                                    }
-                                                    checkUpdateBtn.className = checkUpdateBtn.className.replace(' is-loading', '');
-                                                }
-                                            </script>
-                                            {{if .isAdmin}}
-                                            <hr>
-                                            <div id="statSection">
-                                                <div class="level is-mobile" style="margin-bottom: 1rem">
-                                                    <div class="level-left">
-                                                        <h3 class="level-item" style="margin: 0">访问统计</h3>
-                                                    </div>
-                                                    {{if .StatEnabled}}
-                                                    <div class="level-right">
-                                                        <div class="level-item">
-                                                            <div class="buttons has-addons" id="statRangeButtons" style="margin: 0">
-                                                                <button class="button is-small" data-days="1" type="button">今日</button>
-                                                                <button class="button is-small" data-days="7" type="button">近 7 天</button>
-                                                                <button class="button is-small" data-days="{{.StatRetentionDays}}" type="button">近 {{.StatRetentionDays}} 天</button>
-                                                            </div>
-                                                        </div>
-                                                        <div class="level-item">
-                                                            <button class="button is-small is-light" id="statRefreshBtn" type="button">刷新</button>
-                                                        </div>
-                                                        <div class="level-item">
-                                                            <button class="button is-small is-danger is-light" id="statClearBtn" type="button">清空数据</button>
-                                                        </div>
-                                                    </div>
-                                                    {{end}}
-                                                </div>
-                                                {{if .StatEnabled}}
-                                                <div class="columns is-multiline is-mobile">
-                                                    <div class="column is-half-mobile is-one-quarter-tablet">
-                                                        <p class="heading">今日访问量 (PV)</p>
-                                                        <p class="title is-4" id="statTodayPV">-</p>
-                                                    </div>
-                                                    <div class="column is-half-mobile is-one-quarter-tablet">
-                                                        <p class="heading">今日独立 IP (UV)</p>
-                                                        <p class="title is-4" id="statTodayUV">-</p>
-                                                    </div>
-                                                    <div class="column is-half-mobile is-one-quarter-tablet">
-                                                        <p class="heading" id="statRangePVLabel">区间访问量 (PV)</p>
-                                                        <p class="title is-4" id="statRangePV">-</p>
-                                                    </div>
-                                                    <div class="column is-half-mobile is-one-quarter-tablet">
-                                                        <p class="heading" id="statRangeUVLabel">区间独立 IP (UV)</p>
-                                                        <p class="title is-4" id="statRangeUV">-</p>
-                                                    </div>
-                                                </div>
-                                                <div id="reqChart" style="height: 360px"></div>
-                                                <div class="columns">
-                                                    <div class="column">
-                                                        <h4>高频访问 URL</h4>
-                                                        <div class="table-container">
-                                                            <table class="table is-fullwidth is-narrow is-hoverable">
-                                                                <thead><tr><th style="width: 3em">#</th><th>URL</th><th class="has-text-right">次数</th></tr></thead>
-                                                                <tbody id="statURLTable"></tbody>
-                                                            </table>
-                                                        </div>
-                                                    </div>
-                                                    <div class="column">
-                                                        <h4>高频访问 IP</h4>
-                                                        <div class="table-container">
-                                                            <table class="table is-fullwidth is-narrow is-hoverable">
-                                                                <thead><tr><th style="width: 3em">#</th><th>IP</th><th class="has-text-right">次数</th></tr></thead>
-                                                                <tbody id="statIPTable"></tbody>
-                                                            </table>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <p class="help">统计数据保存在数据库中，保留最近 {{.StatRetentionDays}} 天；静态资源与统计接口自身的请求不计入。</p>
-                                                <script src="/public/lib/echarts.min.js"></script>
-                                                <script>
-                                                    // https://echarts.apache.org/examples/zh/index.html
-                                                    (function () {
-                                                        let statDays = 7;
-                                                        let chart = echarts.init(document.getElementById("reqChart"), null, {renderer: 'canvas'});
-                                                        window.addEventListener('resize', () => chart.resize());
+                    <div class="btn-row">
+                        <button id="checkUpdateBtn" class="btn btn-outline btn-sm" type="button">检查更新</button>
+                    </div>
 
-                                                        async function fetchStat(path) {
-                                                            let res = await fetch(`/api/stat/${path}?days=${statDays}`);
-                                                            let result = await res.json();
-                                                            if (!result.success) {
-                                                                throw new Error(result.message);
-                                                            }
-                                                            return result.data;
-                                                        }
+                    <hr>
 
-                                                        function formatNumber(n) {
-                                                            return Number(n || 0).toLocaleString();
-                                                        }
+                    <div id="statSection">
+                        <div class="stat-header">
+                            <h3>访问统计</h3>
+                            {{if .StatEnabled}}
+                            <div class="stat-controls">
+                                <div class="segmented-group" id="statRangeButtons" role="group" aria-label="统计时间范围">
+                                    <button class="segmented-btn" data-days="1" type="button">今日</button>
+                                    <button class="segmented-btn" data-days="7" type="button">近 7 天</button>
+                                    <button class="segmented-btn" data-days="{{.StatRetentionDays}}" type="button">近 {{.StatRetentionDays}} 天</button>
+                                </div>
+                                <button class="btn btn-outline btn-sm" id="statRefreshBtn" type="button">刷新</button>
+                                <button class="btn btn-danger btn-sm" id="statClearBtn" type="button">清空数据</button>
+                            </div>
+                            {{end}}
+                        </div>
 
-                                                        // Build rows with textContent: URLs and IPs come from visitors and must not be parsed as HTML.
-                                                        function renderRank(tbodyId, items) {
-                                                            let tbody = document.getElementById(tbodyId);
-                                                            tbody.replaceChildren();
-                                                            if (!items || items.length === 0) {
-                                                                let cell = tbody.insertRow().insertCell();
-                                                                cell.colSpan = 3;
-                                                                cell.className = "has-text-grey has-text-centered";
-                                                                cell.textContent = "暂无数据";
-                                                                return;
-                                                            }
-                                                            items.forEach((item, index) => {
-                                                                let row = tbody.insertRow();
-                                                                row.insertCell().textContent = index + 1;
-                                                                let name = row.insertCell();
-                                                                name.textContent = item.name;
-                                                                name.title = item.name;
-                                                                name.style.wordBreak = "break-all";
-                                                                let value = row.insertCell();
-                                                                value.className = "has-text-right";
-                                                                value.textContent = formatNumber(item.value);
-                                                            });
-                                                        }
+                        {{if .StatEnabled}}
+                        <div class="kpi-grid">
+                            <div class="kpi-card">
+                                <div class="kpi-label">今日访问量 (PV)</div>
+                                <div class="kpi-value" id="statTodayPV">-</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-label">今日独立 IP (UV)</div>
+                                <div class="kpi-value" id="statTodayUV">-</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-label" id="statRangePVLabel">区间访问量 (PV)</div>
+                                <div class="kpi-value" id="statRangePV">-</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-label" id="statRangeUVLabel">区间独立 IP (UV)</div>
+                                <div class="kpi-value" id="statRangeUV">-</div>
+                            </div>
+                        </div>
 
-                                                        function renderTrend(trend) {
-                                                            let style = getComputedStyle(document.body);
-                                                            let textColor = style.getPropertyValue('--ink-soft').trim() || style.color;
-                                                            let mutedColor = style.getPropertyValue('--muted').trim() || textColor;
-                                                            let borderColor = style.getPropertyValue('--border').trim() || '#e5e7eb';
-                                                            let surfaceColor = style.getPropertyValue('--surface').trim() || '#ffffff';
-                                                            let hourly = trend.granularity === "hour";
-                                                            let names = trend.items.map(item => hourly ? item.name.slice(11) + ":00" : item.name.slice(5));
-                                                            let series = [{
-                                                                name: '访问量 (PV)',
-                                                                type: 'line',
-                                                                smooth: true,
-                                                                areaStyle: {opacity: 0.08},
-                                                                data: trend.items.map(item => item.pv)
-                                                            }];
-                                                            if (!hourly) {
-                                                                series.push({
-                                                                    name: '独立 IP (UV)',
-                                                                    type: 'line',
-                                                                    smooth: true,
-                                                                    data: trend.items.map(item => item.uv)
-                                                                });
-                                                            }
-                                                            chart.setOption({
-                                                                textStyle: {color: textColor},
-                                                                title: {text: hourly ? '今日每小时访问量' : '每日访问趋势', textStyle: {color: textColor}},
-                                                                tooltip: {trigger: 'axis', backgroundColor: surfaceColor, borderColor: borderColor, textStyle: {color: textColor}},
-                                                                legend: {top: 28, right: 0, textStyle: {color: textColor}, inactiveColor: mutedColor},
-                                                                grid: {left: 48, right: 16, top: 72, bottom: 32},
-                                                                xAxis: {type: 'category', boundaryGap: false, data: names, axisLabel: {color: mutedColor}, axisLine: {lineStyle: {color: borderColor}}},
-                                                                yAxis: {type: 'value', minInterval: 1, axisLabel: {color: mutedColor}, splitLine: {lineStyle: {color: borderColor}}},
-                                                                series: series
-                                                            }, true);
-                                                        }
+                        <div id="reqChart" class="chart-box"></div>
 
-                                                        async function loadStats() {
-                                                            let refreshBtn = document.getElementById("statRefreshBtn");
-                                                            refreshBtn.classList.add("is-loading");
-                                                            document.querySelectorAll("#statRangeButtons .button").forEach(btn => {
-                                                                let active = Number(btn.dataset.days) === statDays;
-                                                                btn.classList.toggle("is-info", active);
-                                                                btn.classList.toggle("is-selected", active);
-                                                            });
-                                                            let rangeLabel = statDays === 1 ? "今日" : `近 ${statDays} 天`;
-                                                            document.getElementById("statRangePVLabel").textContent = `${rangeLabel}访问量 (PV)`;
-                                                            document.getElementById("statRangeUVLabel").textContent = `${rangeLabel}独立 IP (UV)`;
-                                                            try {
-                                                                let [summary, trend, urls, ips] = await Promise.all([
-                                                                    fetchStat("summary"), fetchStat("req"), fetchStat("url"), fetchStat("ip")
-                                                                ]);
-                                                                document.getElementById("statTodayPV").textContent = formatNumber(summary.todayPV);
-                                                                document.getElementById("statTodayUV").textContent = formatNumber(summary.todayUV);
-                                                                document.getElementById("statRangePV").textContent = formatNumber(summary.pv);
-                                                                document.getElementById("statRangeUV").textContent = formatNumber(summary.uv);
-                                                                renderTrend(trend);
-                                                                renderRank("statURLTable", urls);
-                                                                renderRank("statIPTable", ips);
-                                                            } catch (e) {
-                                                                showToast(`加载统计数据失败：${e.message}`, "danger");
-                                                            } finally {
-                                                                refreshBtn.classList.remove("is-loading");
-                                                            }
-                                                        }
-
-                                                        async function clearStats() {
-                                                            if (!confirm("确定要清空全部访问统计数据吗？此操作不可撤销。")) return;
-                                                            let res = await fetch("/api/stat", {method: "DELETE"});
-                                                            let result = await res.json();
-                                                            if (result.success) {
-                                                                showToast("统计数据已清空", "success");
-                                                                await loadStats();
-                                                            } else {
-                                                                showToast(`清空失败：${result.message}`, "danger");
-                                                            }
-                                                        }
-
-                                                        document.querySelectorAll("#statRangeButtons .button").forEach(btn => {
-                                                            btn.addEventListener("click", () => {
-                                                                statDays = Number(btn.dataset.days);
-                                                                loadStats();
-                                                            });
-                                                        });
-                                                        document.getElementById("statRefreshBtn").addEventListener("click", loadStats);
-                                                        document.getElementById("statClearBtn").addEventListener("click", clearStats);
-                                                        // The chart may be created while its tab is hidden; resize when the tab is shown.
-                                                        document.getElementById("statusTabList").addEventListener("click", () => setTimeout(() => chart.resize(), 0));
-                                                        loadStats();
-                                                    })();
-                                                </script>
-                                                {{else}}
-                                                <p class="has-text-grey">访问统计未启用，可在“系统设置 → 统计设置”中开启。</p>
-                                                {{end}}
-                                            </div>
-                                            {{end}}
-                                        </div>
-                                            {{if .isAdmin}}
-                                            <div id="userTab" class="content-tab" style="display: none;">
-                                            {{else}}
-                                            <div id="userTab" class="content-tab" style="display: block;">
-                                            {{end}}
-                                            <h3>我的账户</h3>
-                                            <div class="columns">
-                                                <div class="column">
-                                                    <label class="label">更改显示名称</label>
-                                                    <div class="field has-addons">
-                                                        <p class="control is-expanded">
-                                                            <input class="input" name="username" id="inputDisplayName"
-                                                                   type="text"
-                                                                   placeholder="请输入新的显示名称">
-                                                        </p>
-                                                        <p class="control">
-                                                            <a class="button"
-                                                               onclick="updateUser('displayName', 'inputDisplayName')">提交</a>
-                                                        </p>
-                                                    </div>
-                                                    <label class="label">其他操作</label>
-                                                    <div class="buttons">
-                                                        <a class="button is-light" href="/logout">注销</a>
-                                                        <a class="button is-light" onclick="generateNewToken()">生成新的 Token</a>
-                                                    </div>
-                                                </div>
-                                                <div class="column">
-                                                    <label class="label">更改密码</label>
-                                                    <div class="field has-addons">
-                                                        <p class="control is-expanded">
-                                                            <input class="input" name="username" id="inputPassword"
-                                                                   type="text"
-                                                                   autocomplete="new-password"
-                                                                   placeholder="请输入新的密码">
-                                                        </p>
-                                                        <p class="control">
-                                                            <a class="button"
-                                                               onclick="updateUser('password', 'inputPassword')">提交</a>
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            {{if .isAdmin}}
-                                            <h3 style="margin-top: 16px">添加用户</h3>
-                                            <div class="field has-addons">
-                                                <p class="control">
-                                                    <span class="select">
-                                                      <select id="newUserType">
-                                                        <option value=1>普通用户</option>
-                                                        <option value=10>管理员用户</option>
-                                                      </select>
-                                                    </span>
-                                                </p>
-                                                <p class="control">
-                                                    <input class="input" type="text" placeholder="用户名" id="newUserName">
-                                                </p>
-                                                <p class="control">
-                                                    <input class="input" type="password" placeholder="密码"
-                                                           id="newUserPassword" autocomplete="new-password">
-                                                </p>
-                                                <p class="control">
-                                                    <a class="button" onclick="createUser()">
-                                                        提交
-                                                    </a>
-                                                </p>
-                                            </div>
-                                            <h3>管理用户</h3>
-                                            <div class="field has-addons">
-                                                <p class="control">
-                                                    <span class="select">
-                                                      <select id="manageAction">
-                                                        <option value="disable">封禁用户</option>
-                                                        <option value="enable">解封用户</option>
-                                                        <option value="delete">删除用户</option>
-                                                        <option value="promote">提升为管理员</option>
-                                                        <option value="demote">降级为普通用户</option>
-                                                      </select>
-                                                    </span>
-                                                </p>
-                                                <p class="control">
-                                                    <input class="input" type="text" placeholder="用户名"
-                                                           id="manageUserName">
-                                                </p>
-                                                <p class="control">
-                                                    <a class="button" onclick="manageUser()">
-                                                        提交
-                                                    </a>
-                                                </p>
-                                            </div>
-                                            {{end}}
-                                        </div>
-                                        <div id="fileTab" class="content-tab" style="display: none;">
-                                            <label class="label">删除指定图片</label>
-                                            <div class="field has-addons">
-                                                <div class="control is-light is-expanded">
-                                                    <input class="input url-input" id="inputDeleteImage" type="url"
-                                                           value="" placeholder="请输入待删除图片的 URL">
-                                                </div>
-                                                <div class="control">
-                                                    <a class="button is-light" onclick="deleteImage()">
-                                                        删除
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div id="settingTab" class="content-tab" style="display: none;">
-                                            <div class="columns">
-                                                <div class="column">
-                                                    <h3>权限设置</h3>
-                                                    <label class="label">文件上传的最低权限要求：</label>
-                                                    <div class="field has-addons">
-                                                        <p class="control">
-                                                    <span class="select">
-                                                      <select id="FileUploadPermission"
-                                                              onchange="updateOption('FileUploadPermission', 'FileUploadPermission')">
-                                                          <option value=0>访客用户</option>
-                                                          <option value=1>普通用户</option>
-                                                          <option value=10>管理员用户</option>
-                                                      </select>
-                                                    </span>
-                                                        </p>
-                                                    </div>
-                                                    <label class="label">文件下载的最低权限要求：</label>
-                                                    <div class="field has-addons">
-                                                        <p class="control">
-                                                    <span class="select">
-                                                      <select id="FileDownloadPermission"
-                                                              onchange="updateOption('FileDownloadPermission', 'FileDownloadPermission')">
-                                                          <option value=0>访客用户</option>
-                                                          <option value=1>普通用户</option>
-                                                          <option value=10>管理员用户</option>
-                                                      </select>
-                                                    </span>
-                                                        </p>
-                                                    </div>
-                                                    <label class="label">图片上传的最低权限要求：</label>
-                                                    <div class="field has-addons">
-                                                        <p class="control">
-                                                    <span class="select">
-                                                      <select id="ImageUploadPermission"
-                                                              onchange="updateOption('ImageUploadPermission', 'ImageUploadPermission')">
-                                                          <option value=0>访客用户</option>
-                                                          <option value=1>普通用户</option>
-                                                          <option value=10>管理员用户</option>
-                                                      </select>
-                                                    </span>
-                                                        </p>
-                                                    </div>
-                                                    <label class="label">图片下载的最低权限要求：</label>
-                                                    <div class="field has-addons">
-                                                        <p class="control">
-                                                    <span class="select">
-                                                      <select id="ImageDownloadPermission"
-                                                              onchange="updateOption('ImageDownloadPermission', 'ImageDownloadPermission')">
-                                                          <option value=0>访客用户</option>
-                                                          <option value=1>普通用户</option>
-                                                          <option value=10>管理员用户</option>
-                                                      </select>
-                                                    </span>
-                                                        </p>
-                                                    </div>
-                                                    <script>
-                                                        (function () {
-                                                            document.getElementById('FileUploadPermission').value = "{{.FileUploadPermission}}";
-                                                            document.getElementById('FileDownloadPermission').value = "{{.FileDownloadPermission}}";
-                                                            document.getElementById('ImageUploadPermission').value = "{{.ImageUploadPermission}}";
-                                                            document.getElementById('ImageDownloadPermission').value = "{{.ImageDownloadPermission}}";
-                                                        })();
-                                                    </script>
-                                                    <h3>统计设置</h3>
-                                                    <label class="label">是否启用访问数据统计：</label>
-                                                    <div class="field has-addons">
-                                                        <p class="control">
-                                                    <span class="select">
-                                                      <select id="StatEnabled" onchange="updateOption('StatEnabled', 'StatEnabled', '{{.StatEnabled}}').then(success => { if (success) setTimeout(() => location.reload(), 800); })">
-                                                          <option value="false">不启用</option>
-                                                          <option value="true">启用</option>
-                                                      </select>
-                                                    </span>
-                                                        </p>
-                                                    </div>
-                                                    <script>
-                                                        (function () {
-                                                            document.getElementById('StatEnabled').value = "{{.StatEnabled}}";
-                                                        })();
-                                                    </script>
-                                                </div>
-                                                <div class="column">
-                                                    <h3>系统自定义</h3>
-                                                    <label class="label" for="inputWebsiteTheme">默认主题模板</label>
-                                                    <div class="field has-addons">
-                                                        <div class="control is-expanded">
-                                                            <div class="select is-fullwidth">
-                                                                <select id="inputWebsiteTheme" aria-describedby="websiteThemeHelp">
-                                                                    {{range .themes}}
-                                                                    <option value="{{.ID}}" {{if eq $.option.WebsiteTheme .ID}}selected{{end}}>{{.Name}}</option>
-                                                                    {{end}}
-                                                                </select>
-                                                            </div>
-                                                        </div>
-                                                        <div class="control">
-                                                            <button class="button is-light" type="button"
-                                                                    onclick="updateOption('WebsiteTheme', 'inputWebsiteTheme')">更新</button>
-                                                        </div>
-                                                    </div>
-                                                    <p class="help" id="websiteThemeHelp">设置站点默认模板，未设置浏览器主题偏好的访客使用此模板。</p>
-                                                    <label class="label">修改网站名</label>
-                                                    <div class="field has-addons">
-                                                        <div class="control is-light is-expanded">
-                                                            <input class="input url-input" id="inputWebsiteName"
-                                                                   type="text" value="{{.option.WebsiteName}}" placeholder="请输入新的站点名称">
-                                                        </div>
-                                                        <div class="control">
-                                                            <a class="button is-light"
-                                                               onclick="updateOption('WebsiteName', 'inputWebsiteName')">
-                                                                更新
-                                                            </a>
-                                                        </div>
-                                                    </div>
-                                                    <label class="label">修改底部信息</label>
-                                                    <div class="field has-addons">
-                                                        <div class="control is-light is-expanded">
-                                                            <input class="input url-input" id="inputFooterInfo"
-                                                                   type="text" value="{{.option.FooterInfo}}" placeholder="请输入 HTML 代码">
-                                                        </div>
-                                                        <div class="control">
-                                                            <a class="button is-light"
-                                                               onclick="updateOption('FooterInfo', 'inputFooterInfo')">
-                                                                更新
-                                                            </a>
-                                                        </div>
-                                                    </div>
-                                                    <label class="label">公告设置</label>
-                                                    <div class="field">
-                                                        <div class="control is-light">
-                                                            <textarea class="textarea" id="inputNotice" placeholder="请输入 HTML 代码">{{.option.Notice}}</textarea>
-                                                        </div>
-                                                    </div>
-                                                    <div class="field">
-                                                        <a class="button is-light" onclick="updateOption('Notice', 'inputNotice')">
-                                                            更新
-                                                        </a>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
+                        <div class="rank-grid">
+                            <div class="rank-card">
+                                <h4>高频访问 URL</h4>
+                                <div class="table-scroll">
+                                    <table class="rank-table">
+                                        <thead>
+                                        <tr>
+                                            <th class="col-num">#</th>
+                                            <th>URL</th>
+                                            <th class="col-val">次数</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody id="statURLTable"></tbody>
+                                    </table>
                                 </div>
                             </div>
-                        </article>
+                            <div class="rank-card">
+                                <h4>高频访问 IP</h4>
+                                <div class="table-scroll">
+                                    <table class="rank-table">
+                                        <thead>
+                                        <tr>
+                                            <th class="col-num">#</th>
+                                            <th>IP</th>
+                                            <th class="col-val">次数</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody id="statIPTable"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="form-hint" style="margin-top: 12px">统计数据保存在数据库中，保留最近 {{.StatRetentionDays}} 天；静态资源与统计接口自身的请求不计入。</p>
+                        {{else}}
+                        <p class="muted">访问统计未启用，可在「系统设置 → 统计设置」中开启。</p>
+                        {{end}}
                     </div>
-                </div>
+                </section>
+                {{end}}
+
+                <section id="userTab" class="tab-panel" role="tabpanel">
+                    <div class="panel-grid">
+                        <div class="subcard">
+                            <h3 class="subcard-title">个人资料与凭证</h3>
+                            <div class="field">
+                                <label class="label" for="inputDisplayName">更改显示名称</label>
+                                <div class="input-group">
+                                    <input class="input" id="inputDisplayName" type="text" placeholder="请输入新的显示名称">
+                                    <button class="btn btn-primary" type="button" id="btnUpdateDisplayName">提交</button>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label class="label" for="inputPassword">更改登录密码</label>
+                                <div class="input-group">
+                                    <div class="password-wrap">
+                                        <input class="input" id="inputPassword" type="password"
+                                               autocomplete="new-password" placeholder="请输入新的密码">
+                                        <button class="password-toggle" type="button" aria-label="显示密码"
+                                                data-toggle-password="inputPassword">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                                                <circle cx="12" cy="12" r="3"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                    <button class="btn btn-primary" type="button" id="btnUpdatePassword">提交</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="subcard">
+                            <h3 class="subcard-title">API Token 与会话</h3>
+                            <p class="form-hint" style="margin: 0 0 14px">Token 可用于脚本或 Typora 图床鉴权，重置后旧 Token 立即失效。</p>
+                            <div class="btn-row">
+                                <button class="btn btn-outline" type="button" id="btnGenerateToken">生成新的 Token</button>
+                                <a class="btn btn-danger" href="/logout">退出登录</a>
+                            </div>
+                            <div class="token-result" id="tokenResultBox">
+                                <code id="tokenResultValue"></code>
+                                <button class="btn btn-outline btn-sm" type="button"
+                                        data-action="copy-target"
+                                        data-target="tokenResultValue"
+                                        data-copied-label="已复制">复制</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{if .isAdmin}}
+                    <div class="panel-grid" style="margin-top: 18px">
+                        <div class="subcard">
+                            <h3 class="subcard-title">添加用户</h3>
+                            <div class="field">
+                                <label class="label" for="newUserType">用户角色</label>
+                                <div class="select-wrap">
+                                    <select class="select" id="newUserType">
+                                        <option value="1">普通用户</option>
+                                        <option value="10">管理员用户</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label class="label" for="newUserName">用户名</label>
+                                <input class="input" type="text" placeholder="请输入用户名" id="newUserName" autocomplete="off">
+                            </div>
+                            <div class="field">
+                                <label class="label" for="newUserPassword">初始密码</label>
+                                <div class="password-wrap">
+                                    <input class="input" type="password" placeholder="请输入初始密码"
+                                           id="newUserPassword" autocomplete="new-password">
+                                    <button class="password-toggle" type="button" aria-label="显示密码"
+                                            data-toggle-password="newUserPassword">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                                            <circle cx="12" cy="12" r="3"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <button class="btn btn-primary" type="button" id="btnCreateUser">创建用户</button>
+                        </div>
+
+                        <div class="subcard">
+                            <h3 class="subcard-title">管理用户</h3>
+                            <div class="field">
+                                <label class="label" for="manageAction">执行操作</label>
+                                <div class="select-wrap">
+                                    <select class="select" id="manageAction">
+                                        <option value="disable">封禁用户</option>
+                                        <option value="enable">解封用户</option>
+                                        <option value="delete">删除用户</option>
+                                        <option value="promote">提升为管理员</option>
+                                        <option value="demote">降级为普通用户</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label class="label" for="manageUserName">目标用户名</label>
+                                <input class="input" type="text" placeholder="请输入要操作的用户名" id="manageUserName" autocomplete="off">
+                            </div>
+                            <button class="btn btn-outline" type="button" id="btnManageUser">执行操作</button>
+                        </div>
+                    </div>
+                    {{end}}
+                </section>
+
+                <section id="fileTab" class="tab-panel" role="tabpanel">
+                    <div class="subcard">
+                        <h3 class="subcard-title">删除指定图床图片</h3>
+                        <div class="field">
+                            <label class="label" for="inputDeleteImage">图片 URL 或文件名</label>
+                            <div class="input-group">
+                                <input class="input is-mono" id="inputDeleteImage" type="url"
+                                       placeholder="请输入待删除图片的完整 URL 或文件名">
+                                <button class="btn btn-danger" type="button" id="btnDeleteImage">删除图片</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                {{if .isAdmin}}
+                <section id="settingTab" class="tab-panel" role="tabpanel">
+                    <div class="panel-grid">
+                        <div class="subcard">
+                            <h3 class="subcard-title">权限与统计设置</h3>
+                            <div class="field">
+                                <label class="label" for="FileUploadPermission">文件上传最低权限</label>
+                                <div class="select-wrap">
+                                    <select class="select" id="FileUploadPermission" data-option-key="FileUploadPermission">
+                                        <option value="0">访客用户</option>
+                                        <option value="1">普通用户</option>
+                                        <option value="10">管理员用户</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label class="label" for="FileDownloadPermission">文件下载最低权限</label>
+                                <div class="select-wrap">
+                                    <select class="select" id="FileDownloadPermission" data-option-key="FileDownloadPermission">
+                                        <option value="0">访客用户</option>
+                                        <option value="1">普通用户</option>
+                                        <option value="10">管理员用户</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label class="label" for="ImageUploadPermission">图片上传最低权限</label>
+                                <div class="select-wrap">
+                                    <select class="select" id="ImageUploadPermission" data-option-key="ImageUploadPermission">
+                                        <option value="0">访客用户</option>
+                                        <option value="1">普通用户</option>
+                                        <option value="10">管理员用户</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label class="label" for="ImageDownloadPermission">图片下载最低权限</label>
+                                <div class="select-wrap">
+                                    <select class="select" id="ImageDownloadPermission" data-option-key="ImageDownloadPermission">
+                                        <option value="0">访客用户</option>
+                                        <option value="1">普通用户</option>
+                                        <option value="10">管理员用户</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label class="label" for="StatEnabled">访问数据统计</label>
+                                <div class="select-wrap">
+                                    <select class="select" id="StatEnabled">
+                                        <option value="false">不启用</option>
+                                        <option value="true">启用</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="subcard">
+                            <h3 class="subcard-title">站点自定义</h3>
+                            <div class="field">
+                                <label class="label" for="inputWebsiteName">站点名称</label>
+                                <div class="input-group">
+                                    <input class="input" id="inputWebsiteName" type="text"
+                                           value="{{.option.WebsiteName}}" placeholder="请输入站点名称">
+                                    <button class="btn btn-primary" type="button" data-save-option="WebsiteName" data-input-id="inputWebsiteName">更新</button>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label class="label" for="inputFooterInfo">页脚信息（支持 HTML）</label>
+                                <div class="input-group">
+                                    <input class="input" id="inputFooterInfo" type="text"
+                                           value="{{.option.FooterInfo}}" placeholder="留空则显示默认页脚">
+                                    <button class="btn btn-primary" type="button" data-save-option="FooterInfo" data-input-id="inputFooterInfo">更新</button>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label class="label" for="inputNotice">站点公告（支持 HTML）</label>
+                                <textarea class="textarea" id="inputNotice" placeholder="留空则不弹出公告">{{.option.Notice}}</textarea>
+                                <div style="margin-top: 10px">
+                                    <button class="btn btn-primary" type="button" data-save-option="Notice" data-input-id="inputNotice">更新公告</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                {{end}}
             </div>
         </div>
-    </div>
-    <script>
-        (function () {
-            let params = new URLSearchParams(window.location.search);
-            let tabName = params.get("tab");
-            if (!tabName) {
-                {{if .isAdmin}}
-                tabName = "statusTab";
-                {{else}}
-                tabName = "userTab";
-                {{end}}
-            }
-            openTab(document.getElementById(tabName + "List"), tabName);
-        })();
-    </script>
+    </main>
     {{template "footer" .}}
 </div>
-
 {{template "modal"}}
 
+{{if .isAdmin}}
+<script defer src="/public/lib/marked.umd.min.js"></script>
+<script defer src="/public/lib/purify.min.js"></script>
+{{if .StatEnabled}}
+<script defer src="/public/lib/echarts.min.js"></script>
+{{end}}
+{{end}}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var defaultTab = "{{if .isAdmin}}statusTab{{else}}userTab{{end}}";
+        var statChart = null;
+        var lastTrendData = null;
+
+        function openTab(tabName, pushUrl) {
+            var panel = document.getElementById(tabName);
+            var btn = document.getElementById(tabName + "List");
+            if (!panel || !btn) {
+                tabName = defaultTab;
+                panel = document.getElementById(tabName);
+                btn = document.getElementById(tabName + "List");
+            }
+            document.querySelectorAll(".tab-panel").forEach(function (el) {
+                el.classList.toggle("is-active", el === panel);
+            });
+            document.querySelectorAll(".tab-btn").forEach(function (el) {
+                var active = el === btn;
+                el.classList.toggle("is-active", active);
+                el.setAttribute("aria-selected", String(active));
+            });
+            if (pushUrl) {
+                window.history.replaceState(null, "", "/manage?tab=" + encodeURIComponent(tabName));
+            }
+            if (tabName === "statusTab" && statChart) {
+                setTimeout(function () { statChart.resize(); }, 0);
+            }
+        }
+
+        document.querySelectorAll(".tab-btn").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                openTab(btn.dataset.tab, true);
+            });
+        });
+
+        var params = new URLSearchParams(window.location.search);
+        openTab(params.get("tab") || defaultTab, false);
+
+        /* Account & File Actions */
+        var bindClick = function (id, fn) {
+            var el = document.getElementById(id);
+            if (el) el.addEventListener("click", fn);
+        };
+        bindClick("btnUpdateDisplayName", function () { GoFile.updateUser("displayName", "inputDisplayName"); });
+        bindClick("btnUpdatePassword", function () { GoFile.updateUser("password", "inputPassword"); });
+        bindClick("btnGenerateToken", function () { GoFile.generateNewToken(); });
+        bindClick("btnCreateUser", function () { GoFile.createUser(); });
+        bindClick("btnManageUser", function () { GoFile.manageUser(); });
+        bindClick("btnDeleteImage", function () { GoFile.deleteImage(); });
+
+        document.querySelectorAll("[data-save-option]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                GoFile.updateOption(btn.dataset.saveOption, btn.dataset.inputId);
+            });
+        });
+
+        /* Admin Permission & Stat Options */
+        var permValues = {
+            FileUploadPermission: "{{.FileUploadPermission}}",
+            FileDownloadPermission: "{{.FileDownloadPermission}}",
+            ImageUploadPermission: "{{.ImageUploadPermission}}",
+            ImageDownloadPermission: "{{.ImageDownloadPermission}}"
+        };
+        Object.keys(permValues).forEach(function (key) {
+            var el = document.getElementById(key);
+            if (!el) return;
+            el.value = permValues[key];
+            el.addEventListener("change", function () {
+                GoFile.updateOption(key, key);
+            });
+        });
+
+        var statSelect = document.getElementById("StatEnabled");
+        if (statSelect) {
+            var initStat = "{{.StatEnabled}}";
+            statSelect.value = initStat;
+            statSelect.addEventListener("change", function () {
+                GoFile.updateOption("StatEnabled", "StatEnabled", initStat).then(function (ok) {
+                    if (ok) setTimeout(function () { window.location.reload(); }, 600);
+                });
+            });
+        }
+
+        /* Check Update (sanitized with DOMPurify + safe DOM nodes) */
+        var checkUpdateBtn = document.getElementById("checkUpdateBtn");
+        if (checkUpdateBtn) {
+            checkUpdateBtn.addEventListener("click", async function () {
+                var currentVersion = "{{.option.Version}}";
+                checkUpdateBtn.classList.add("is-loading");
+                try {
+                    var res = await fetch("https://api.github.com/repos/songquanpeng/go-file/releases/latest");
+                    if (!res.ok) throw new Error("HTTP " + res.status);
+                    var data = await res.json();
+                    if (data.tag_name === currentVersion) {
+                        GoFile.showToast("当前已是最新版本", "success");
+                    } else {
+                        var container = document.createElement("div");
+                        var bodyDiv = document.createElement("div");
+                        if (window.marked && window.DOMPurify) {
+                            bodyDiv.innerHTML = DOMPurify.sanitize(marked.parse(data.body || ""));
+                        } else {
+                            bodyDiv.textContent = data.body || "";
+                        }
+                        container.appendChild(bodyDiv);
+
+                        if (Array.isArray(data.assets) && data.assets.length > 0) {
+                            var row = document.createElement("div");
+                            row.className = "btn-row";
+                            row.style.marginTop = "16px";
+                            data.assets.forEach(function (asset) {
+                                var a = document.createElement("a");
+                                a.className = "btn btn-outline btn-sm";
+                                a.href = asset.browser_download_url;
+                                a.target = "_blank";
+                                a.rel = "noopener";
+                                a.setAttribute("download", asset.name);
+                                a.textContent = "下载 " + asset.name;
+                                row.appendChild(a);
+                            });
+                            container.appendChild(row);
+                        }
+                        GoFile.showGeneralModal("发现新版本：" + data.tag_name, container);
+                    }
+                } catch (err) {
+                    GoFile.showToast("检查更新失败：" + err.message, "danger");
+                } finally {
+                    checkUpdateBtn.classList.remove("is-loading");
+                }
+            });
+        }
+
+        /* Visit Statistics Dashboard */
+        var chartEl = document.getElementById("reqChart");
+        if (chartEl && window.echarts) {
+            var statDays = 7;
+            statChart = echarts.init(chartEl, null, { renderer: "canvas" });
+            window.addEventListener("resize", function () { statChart.resize(); });
+
+            async function fetchStat(path) {
+                var res = await fetch("/api/stat/" + path + "?days=" + statDays);
+                var result = await res.json();
+                if (!result.success) throw new Error(result.message || "请求失败");
+                return result.data;
+            }
+
+            function formatNum(n) {
+                return Number(n || 0).toLocaleString();
+            }
+
+            function renderRank(tbodyId, items) {
+                var tbody = document.getElementById(tbodyId);
+                if (!tbody) return;
+                tbody.replaceChildren();
+                if (!items || items.length === 0) {
+                    var cell = tbody.insertRow().insertCell();
+                    cell.colSpan = 3;
+                    cell.className = "muted";
+                    cell.style.textAlign = "center";
+                    cell.style.padding = "18px 8px";
+                    cell.textContent = "暂无数据";
+                    return;
+                }
+                items.forEach(function (item, idx) {
+                    var row = tbody.insertRow();
+                    var c1 = row.insertCell();
+                    c1.className = "col-num";
+                    c1.textContent = String(idx + 1);
+
+                    var c2 = row.insertCell();
+                    c2.className = "col-url";
+                    c2.textContent = item.name;
+                    c2.title = item.name;
+
+                    var c3 = row.insertCell();
+                    c3.className = "col-val";
+                    c3.textContent = formatNum(item.value);
+                });
+            }
+
+            function renderTrend(trend) {
+                if (!trend) return;
+                lastTrendData = trend;
+                var cs = getComputedStyle(document.documentElement);
+                var ink = cs.getPropertyValue("--ink-soft").trim() || "#3f4a60";
+                var muted = cs.getPropertyValue("--muted").trim() || "#647087";
+                var border = cs.getPropertyValue("--border").trim() || "rgba(15,23,42,.1)";
+                var surface = cs.getPropertyValue("--surface").trim() || "#ffffff";
+                var accent = cs.getPropertyValue("--accent").trim() || "#4967d8";
+
+                var hourly = trend.granularity === "hour";
+                var names = trend.items.map(function (item) {
+                    return hourly ? item.name.slice(11) + ":00" : item.name.slice(5);
+                });
+                var series = [{
+                    name: "访问量 (PV)",
+                    type: "line",
+                    smooth: true,
+                    itemStyle: { color: accent },
+                    areaStyle: { opacity: 0.12 },
+                    data: trend.items.map(function (item) { return item.pv; })
+                }];
+                if (!hourly) {
+                    series.push({
+                        name: "独立 IP (UV)",
+                        type: "line",
+                        smooth: true,
+                        itemStyle: { color: "#06b6d4" },
+                        data: trend.items.map(function (item) { return item.uv; })
+                    });
+                }
+                statChart.setOption({
+                    textStyle: { color: ink },
+                    title: {
+                        text: hourly ? "今日每小时访问量" : "每日访问趋势",
+                        textStyle: { color: ink, fontSize: 15, fontWeight: 650 }
+                    },
+                    tooltip: {
+                        trigger: "axis",
+                        backgroundColor: surface,
+                        borderColor: border,
+                        textStyle: { color: ink }
+                    },
+                    legend: { top: 28, right: 0, textStyle: { color: ink }, inactiveColor: muted },
+                    grid: { left: 46, right: 16, top: 68, bottom: 28 },
+                    xAxis: {
+                        type: "category",
+                        boundaryGap: false,
+                        data: names,
+                        axisLabel: { color: muted },
+                        axisLine: { lineStyle: { color: border } }
+                    },
+                    yAxis: {
+                        type: "value",
+                        minInterval: 1,
+                        axisLabel: { color: muted },
+                        splitLine: { lineStyle: { color: border } }
+                    },
+                    series: series
+                }, true);
+            }
+
+            async function loadStats() {
+                var refreshBtn = document.getElementById("statRefreshBtn");
+                if (refreshBtn) refreshBtn.classList.add("is-loading");
+                document.querySelectorAll("#statRangeButtons .segmented-btn").forEach(function (btn) {
+                    btn.classList.toggle("is-active", Number(btn.dataset.days) === statDays);
+                });
+                var rangeLabel = statDays === 1 ? "今日" : "近 " + statDays + " 天";
+                document.getElementById("statRangePVLabel").textContent = rangeLabel + "访问量 (PV)";
+                document.getElementById("statRangeUVLabel").textContent = rangeLabel + "独立 IP (UV)";
+                try {
+                    var results = await Promise.all([
+                        fetchStat("summary"), fetchStat("req"), fetchStat("url"), fetchStat("ip")
+                    ]);
+                    document.getElementById("statTodayPV").textContent = formatNum(results[0].todayPV);
+                    document.getElementById("statTodayUV").textContent = formatNum(results[0].todayUV);
+                    document.getElementById("statRangePV").textContent = formatNum(results[0].pv);
+                    document.getElementById("statRangeUV").textContent = formatNum(results[0].uv);
+                    renderTrend(results[1]);
+                    renderRank("statURLTable", results[2]);
+                    renderRank("statIPTable", results[3]);
+                } catch (err) {
+                    GoFile.showToast("加载统计数据失败：" + err.message, "danger");
+                } finally {
+                    if (refreshBtn) refreshBtn.classList.remove("is-loading");
+                }
+            }
+
+            document.querySelectorAll("#statRangeButtons .segmented-btn").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    statDays = Number(btn.dataset.days);
+                    loadStats();
+                });
+            });
+            bindClick("statRefreshBtn", loadStats);
+            bindClick("statClearBtn", async function () {
+                var ok = await GoFile.confirmAction({
+                    title: "清空访问统计",
+                    message: "确定要清空全部访问统计数据吗？此操作不可撤销。",
+                    confirmText: "确认清空",
+                    danger: true
+                });
+                if (!ok) return;
+                try {
+                    var res = await fetch("/api/stat", { method: "DELETE" });
+                    var result = await res.json();
+                    if (result.success) {
+                        GoFile.showToast("统计数据已清空", "success");
+                        await loadStats();
+                    } else {
+                        GoFile.showToast("清空失败：" + result.message, "danger");
+                    }
+                } catch (err) {
+                    GoFile.showToast("清空失败：" + err.message, "danger");
+                }
+            });
+
+            if (window.matchMedia) {
+                var darkMq = window.matchMedia("(prefers-color-scheme: dark)");
+                if (darkMq.addEventListener) {
+                    darkMq.addEventListener("change", function () {
+                        if (lastTrendData) renderTrend(lastTrendData);
+                    });
+                }
+            }
+            loadStats();
+        }
+    });
+</script>
 </body>
 </html>

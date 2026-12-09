@@ -100,12 +100,14 @@ func GetVideoPage(c *gin.Context) {
 		localFiles = append(localFiles, tempFiles...)
 
 		common.RenderPage(c, http.StatusOK, "video.html", gin.H{
-			"message":   "",
-			"option":    common.OptionMap,
-			"username":  c.GetString("username"),
-			"files":     localFiles,
-			"videoPath": videoPath,
-			"videoName": videoName,
+			"message":     "",
+			"option":      common.OptionMap,
+			"username":    c.GetString("username"),
+			"files":       localFiles,
+			"videoPath":   videoPath,
+			"videoName":   videoName,
+			"currentPath": path,
+			"breadcrumbs": common.BuildBreadcrumbs("/video", path, "视频库"),
 		})
 	} else {
 		c.File(filepath.Join(common.VideoServePath, path))

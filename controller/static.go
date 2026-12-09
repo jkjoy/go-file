@@ -1,22 +1,36 @@
 package controller
 
 import (
-	"github.com/gin-gonic/gin"
 	"go-file/common"
 	"net/http"
+	"path/filepath"
+	"strings"
+
+	"github.com/gin-gonic/gin"
 )
 
+func serveEmbeddedAsset(c *gin.Context, dir string, maxAge string) {
+	name := filepath.Base(c.Param("file"))
+	if name == "." || name == "/" || strings.Contains(name, "..") {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+	c.Header("Cache-Control", maxAge)
+	c.FileFromFS("public/"+dir+"/"+name, http.FS(common.FS))
+}
+
 func GetStaticFile(c *gin.Context) {
-	path := c.Param("file")
-	c.FileFromFS("public/static/"+path, http.FS(common.FS))
+	cacheControl := "public, max-age=3600"
+	if c.Query("v") != "" {
+		cacheControl = "public, max-age=31536000, immutable"
+	}
+	serveEmbeddedAsset(c, "static", cacheControl)
 }
 
 func GetLibFile(c *gin.Context) {
-	path := c.Param("file")
-	c.FileFromFS("public/lib/"+path, http.FS(common.FS))
+	serveEmbeddedAsset(c, "lib", "public, max-age=604800")
 }
 
 func GetIconFile(c *gin.Context) {
-	path := c.Param("file")
-	c.FileFromFS("public/icon/"+path, http.FS(common.FS))
+	serveEmbeddedAsset(c, "icon", "public, max-age=604800")
 }

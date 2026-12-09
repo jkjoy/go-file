@@ -1,58 +1,113 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 {{template "header" .}}
-<body style="height: 100%" class="hide-scrollbar">
-<div>
+<body>
+<div class="app-shell">
     {{template "nav" .}}
-    <div class="container">
-        <article id="messageToast" class="message is-danger" style="display: none">
-            <div class="message-body" id="messageToastText">
-
+    <main class="main-content">
+        <div class="container">
+            <div id="messageToast" class="alert is-hidden" role="alert">
+                <div id="messageToastText"></div>
             </div>
-        </article>
-        {{template "progress"}}
-        <div class="columns" style="margin-top: 12px">
-            <div class="column is-four-fifths">
-                <h2 class="subtitle" id="videoTitle">{{.videoName}}</h2>
-                <video controls width="100%" id="videoPlayer">
-                    <source src="{{.videoPath}}" id="videoSrc">
-                </video>
-            </div>
-            <div class="column">
-                <h5 class="subtitle is-5" style="margin-left: 12px; position: sticky">播放列表</h5>
-                <div class="video-sidebar hide-scrollbar">
+            {{template "progress"}}
 
-                    <table class="table is-fullwidth">
-                        <tbody>
-                        {{range $index, $file := .files}}
-                        <tr style="font-size: smaller">
-                            {{if $file.IsFolder }}
-                            <td><a class="folder-link" href="{{$file.Link}}">📁 {{$file.Name}}</a></td>
-                            {{ else }}
-                            <td><a class="file-link" onclick='playVideo("{{$file.Name}}", "{{$file.Link}}")'>🎞️ {{$file.Name}}</a></td>
-                            {{ end }}
-                        </tr>
+            <div class="explorer-toolbar">
+                <nav class="breadcrumb" aria-label="视频目录路径">
+                    {{range $i, $crumb := .breadcrumbs}}
+                        {{if gt $i 0}}
+                        <span class="crumb-sep" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                 stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m9 18 6-6-6-6"/>
+                            </svg>
+                        </span>
                         {{end}}
-                        </tbody>
-                    </table>
-                </div>
+                        {{if $crumb.Current}}
+                        <span class="crumb-current" aria-current="page">{{$crumb.Name}}</span>
+                        {{else}}
+                        <a href="{{$crumb.Link}}">{{$crumb.Name}}</a>
+                        {{end}}
+                    {{else}}
+                        <span class="crumb-current" aria-current="page">视频库</span>
+                    {{end}}
+                </nav>
             </div>
-            <script>
-                async function playVideo(name, src) {
-                    document.getElementById('videoSrc').src = src;
-                    document.getElementById('videoTitle').innerText = name;
-                    let player = document.getElementById('videoPlayer');
-                    await player.load();
-                    player.play();
-                }
-            </script>
-        </div>
-    </div>
-<!--    {{template "footer" .}}-->
-</div>
 
+            <div class="video-layout">
+                <section class="card video-stage">
+                    <div class="video-stage-head">
+                        <h1 class="video-title" id="videoTitle">{{.videoName}}</h1>
+                        {{if .videoPath}}
+                        <a class="btn btn-outline btn-sm" id="videoDownloadBtn" href="/{{.videoPath}}" download>下载视频</a>
+                        {{end}}
+                    </div>
+                    <video controls playsinline id="videoPlayer">
+                        {{if .videoPath}}
+                        <source src="/{{.videoPath}}" id="videoSrc">
+                        {{end}}
+                    </video>
+                </section>
+
+                <aside class="card playlist-card" aria-label="播放列表">
+                    <div class="playlist-title">播放列表</div>
+                    <div class="video-sidebar" id="videoPlaylist">
+                        {{range $index, $file := .files}}
+                            {{if $file.IsFolder}}
+                            <a class="playlist-item" href="/{{$file.Link}}">
+                                <svg class="icon-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M3 7V5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v2"/>
+                                    <path d="M3 7h18l-1.6 11.2A2 2 0 0 1 17.4 20H6.6a2 2 0 0 1-2-1.8L3 7Z"/>
+                                </svg>
+                                <span>{{$file.Name}}</span>
+                            </a>
+                            {{else}}
+                            <button class="playlist-item {{if eq $file.Link $.videoPath}}is-playing{{end}}" type="button"
+                                    data-video-src="/{{$file.Link}}"
+                                    data-video-name="{{$file.Name}}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polygon points="6 4 20 12 6 20 6 4"/>
+                                </svg>
+                                <span>{{$file.Name}}</span>
+                            </button>
+                            {{end}}
+                        {{else}}
+                            <p class="muted" style="padding: 14px 10px; font-size: 13.5px">当前目录暂无可播放视频</p>
+                        {{end}}
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+    {{template "footer" .}}
+</div>
 {{template "modal"}}
 {{template "notice" .}}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var playlist = document.getElementById("videoPlaylist");
+        var player = document.getElementById("videoPlayer");
+        var titleEl = document.getElementById("videoTitle");
+        var dlBtn = document.getElementById("videoDownloadBtn");
+        if (!playlist || !player) return;
 
+        playlist.addEventListener("click", function (e) {
+            var btn = e.target.closest("button[data-video-src]");
+            if (!btn) return;
+            var src = btn.dataset.videoSrc;
+            var name = btn.dataset.videoName;
+            player.src = src;
+            if (titleEl) titleEl.textContent = name;
+            if (dlBtn) dlBtn.href = src;
+            playlist.querySelectorAll(".playlist-item.is-playing").forEach(function (item) {
+                item.classList.remove("is-playing");
+            });
+            btn.classList.add("is-playing");
+            player.load();
+            player.play().catch(function () {});
+        });
+    });
+</script>
 </body>
 </html>

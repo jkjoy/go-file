@@ -1,95 +1,170 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 {{template "header" .}}
 <body>
-<div>
+<div class="app-shell">
     {{template "nav" .}}
-    <div class="container">
-        <div class="normal-container">
-            <article id="messageToast" class="message is-danger" style="display: none">
-                <div class="message-body" id="messageToastText">
+    <main class="main-content">
+        <div class="container">
+            <div id="messageToast" class="alert is-hidden" role="alert">
+                <div id="messageToastText"></div>
+            </div>
+            {{template "progress"}}
 
-                </div>
-            </article>
-            {{if not .files}}
-            <div class="box">
-                <div class="table-container">
-                    <div class="box">
-                        <article class="media">
-                            <div class="media-content">
-                                <div class="content">
-                                    <div class="page-card-title" style="color: #AAAAAA;" id="imageUploadStatus">
-                                        {{if .isQuery}}
-                                        无匹配文件
-                                        {{else}}
-                                        当前无任何文件，请点击 <a class="button is-light" onclick="showUploadModal()">上传</a>
-                                        按钮以上传文件.
-                                        {{end}}
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
-                    </div>
+            {{if .isQuery}}
+            <div class="page-bar">
+                <div class="page-bar-title">
+                    <span class="query-pill">
+                        搜索：{{.query}}
+                        <a href="/" aria-label="清除搜索">✕</a>
+                    </span>
+                    <span>本页共 <strong>{{len .files}}</strong> 个匹配文件</span>
                 </div>
             </div>
             {{end}}
-            {{template "progress"}}
-            <div>
-                {{range $index, $file := .files}}
-                <div class="box file-box" id="file-{{$file.Id}}">
-                    <article class="media">
-                        <div class="media-content">
-                            <div class="content">
-                                <div class="page-card-title">
-                                    <a onclick="displayFile('/upload/{{$file.Link}}')">{{$file.Filename}}</a>
-                                </div>
-                                <span class="tag is-light">{{$file.Uploader}}</span>
-                                <span class="tag is-light">{{$file.Time}}</span>
-                                <span class="tag is-light"
-                                      id="counter-{{$file.Id}}">{{$file.DownloadCounter}} 次下载</span>
-                                <div class="page-card-text">
-                                    {{if $file.Description}}
-                                    {{$file.Description}}
-                                    {{else}}
-                                    无描述信息
-                                    {{end}}
-                                </div>
-                                <div class="actions">
-                                    {{if $.username}}
-                                    <span onclick="deleteFile({{$file.Id}}, '{{$file.Link}}')">
-                                        <img src="/public/icon/delete.svg"/>
-                                    </span>
-                                    {{end}}
-                                    <span onclick="showQRCode('/upload/{{$file.Link}}')">
-                                        <img src="/public/icon/qrcode.svg"/>
-                                    </span>
-                                    <span onclick="copyLink('/upload/{{$file.Link}}')">
-                                        <img src="/public/icon/copy.svg"/>
-                                    </span>
-                                    <a target="_blank" href="/upload/{{$file.Link}}">
-                                        <img src="/public/icon/play.svg"/>
-                                    </a>
-                                    <a download="{{$file.Filename}}" href="/upload/{{$file.Link}}" onclick="updateDownloadCounter('counter-{{$file.Id}}')">
-                                        <img src="/public/icon/download.svg"/>
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                    </article>
-                </div>
+
+            {{if not .files}}
+            <section class="empty-state">
+                <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 8.2 12 3 3 8.2v7.6L12 21l9-5.2V8.2Z"/>
+                    <path d="M3.3 8.3 12 13l8.7-4.7"/>
+                    <path d="M12 13v8"/>
+                </svg>
+                {{if .isQuery}}
+                <h2 class="empty-title">没有找到匹配的文件</h2>
+                <p class="empty-text">换个关键词试试，或返回浏览全部共享文件</p>
+                <a class="btn btn-outline" href="/">查看全部文件</a>
+                {{else}}
+                <h2 class="empty-title">这里还空空如也</h2>
+                <p class="empty-text">上传文件或输入一段文字，即刻生成链接与二维码分享</p>
+                <button class="btn btn-grad" type="button" data-action="open-upload">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 16V4m0 0 4.5 4.5M12 4 7.5 8.5"/>
+                        <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+                    </svg>
+                    上传第一个文件
+                </button>
                 {{end}}
-            </div>
-            <nav class="pagination is-centered" role="navigation" aria-label="pagination">
-                <a class="pagination-previous shadow" href="/?p={{.prev}}{{if .isQuery}}&amp;query={{.query}}{{end}}">上一页</a>
-                <a class="pagination-next shadow" href="/?p={{.next}}{{if .isQuery}}&amp;query={{.query}}{{end}}">下一页</a>
+            </section>
+            {{else}}
+            <section class="file-list" aria-label="共享文件列表">
+                {{range $index, $file := .files}}
+                <article class="file-card" id="file-{{$file.Id}}">
+                    <span class="file-ext" aria-hidden="true">FILE</span>
+                    <div class="file-main">
+                        <button class="file-title-btn" type="button"
+                                data-action="preview-file"
+                                data-link="/upload/{{$file.Link}}"
+                                data-filename="{{$file.Filename}}">{{$file.Filename}}</button>
+                        <div class="file-meta">
+                            <span class="meta-chip">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="8" r="4"/>
+                                    <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>
+                                </svg>
+                                {{$file.Uploader}}
+                            </span>
+                            <span class="meta-chip">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="5" width="18" height="16" rx="2"/>
+                                    <path d="M8 3v4m8-4v4M3 10h18"/>
+                                </svg>
+                                {{$file.Time}}
+                            </span>
+                            <span class="meta-chip" id="counter-{{$file.Id}}">{{$file.DownloadCounter}} 次下载</span>
+                        </div>
+                        {{if $file.Description}}
+                        <p class="file-desc">{{$file.Description}}</p>
+                        {{end}}
+                    </div>
+                    <div class="file-actions">
+                        {{if $.username}}
+                        <button class="icon-btn is-danger" type="button" title="删除文件" aria-label="删除 {{$file.Filename}}"
+                                data-action="delete-file"
+                                data-id="{{$file.Id}}"
+                                data-link="{{$file.Link}}"
+                                data-filename="{{$file.Filename}}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M4 7h16M10 11v6m4-6v6"/>
+                                <path d="M6 7v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7"/>
+                                <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                        </button>
+                        {{end}}
+                        <button class="icon-btn" type="button" title="二维码" aria-label="显示 {{$file.Filename}} 的二维码"
+                                data-action="show-qrcode"
+                                data-link="/upload/{{$file.Link}}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="7" height="7" rx="1"/>
+                                <rect x="14" y="3" width="7" height="7" rx="1"/>
+                                <rect x="3" y="14" width="7" height="7" rx="1"/>
+                                <path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M17.5 17.5 20 20v1h-2.5v-3.5Z"/>
+                            </svg>
+                        </button>
+                        <button class="icon-btn" type="button" title="复制链接" aria-label="复制 {{$file.Filename}} 的链接"
+                                data-action="copy-link"
+                                data-link="/upload/{{$file.Link}}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="9" y="9" width="12" height="12" rx="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                        </button>
+                        <a class="icon-btn" title="在新窗口打开" aria-label="在新窗口打开 {{$file.Filename}}"
+                           target="_blank" rel="noopener" href="/upload/{{$file.Link}}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                                <path d="M14 3h7v7"/>
+                                <path d="m10 14 11-11"/>
+                            </svg>
+                        </a>
+                        <a class="dl-btn" download="{{$file.Filename}}" href="/upload/{{$file.Link}}"
+                           data-action="count-download" data-counter-id="counter-{{$file.Id}}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 4v12m0 0 4.5-4.5M12 16l-4.5-4.5"/>
+                                <path d="M4 19h16"/>
+                            </svg>
+                            下载
+                        </a>
+                    </div>
+                </article>
+                {{end}}
+            </section>
+
+            <nav class="pagination" role="navigation" aria-label="文件分页">
+                <a class="page-btn {{if eq .page 0}}is-disabled{{end}}"
+                   href="/?p={{.prev}}{{if .isQuery}}&amp;query={{.query}}{{end}}"
+                   {{if eq .page 0}}aria-disabled="true" tabindex="-1"{{end}}>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m15 18-6-6 6-6"/>
+                    </svg>
+                    上一页
+                </a>
+                <a class="page-btn {{if eq .next 0}}is-disabled{{end}}"
+                   href="/?p={{.next}}{{if .isQuery}}&amp;query={{.query}}{{end}}"
+                   {{if eq .next 0}}aria-disabled="true" tabindex="-1"{{end}}>
+                    下一页
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m9 6 6 6-6 6"/>
+                    </svg>
+                </a>
             </nav>
+            {{end}}
         </div>
-    </div>
+    </main>
     {{template "footer" .}}
 </div>
-
 {{template "modal"}}
 {{template "notice" .}}
-
 </body>
 </html>

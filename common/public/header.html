@@ -1,16 +1,11 @@
 {{define "header"}}
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{.option.WebsiteName}}</title>
     <link rel="icon" href="/public/icon/favicon.png">
-    <meta name="theme-color" content="#ffffff"/>
-    <link rel="stylesheet" href="/public/lib/bulma.min.css">
-    <link rel="stylesheet" href="/public/static/app.css">
-    {{if .theme.Stylesheet}}
-    <link rel="stylesheet" href="{{.theme.Stylesheet}}">
-    {{end}}
-    <script src="/public/lib/qrious.min.js"></script>
-    <script src="/public/static/main.js"></script>
+    <meta name="theme-color" content="#f4f6fb">
+    <link rel="stylesheet" href="/public/static/app.css{{if .assetVersion}}?v={{.assetVersion}}{{end}}">
+    <script defer src="/public/static/main.js{{if .assetVersion}}?v={{.assetVersion}}{{end}}"></script>
 </head>
 {{end}}

@@ -1,55 +1,62 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 {{template "header" .}}
 <body>
-<div>
+<div class="app-shell">
     {{template "nav" .}}
-    <div class="container">
-        <div class="narrow-container">
-            {{if .message }}
-            <article id="messageToast" class="message is-danger">
-                <div class="message-body" id="messageToastText">
-                    {{.message}}
-                </div>
-            </article>
-            {{ end }}
-
-            {{template "progress"}}
-
-            <div>
-                <h2 class="title">用户登录</h2>
-
-                <form action="/login" method="post">
-                    <div class="field">
-                        <label class="label">用户名</label>
-                        <div class="control">
-                            <input class="input" name="username" type="text" required="" placeholder="请在此处输入用户名">
-                        </div>
-                    </div>
-                    <div class="field">
-                        <label class="label">密码</label>
-                        <div class="control">
-                            <input class="input" name="password" type="password" required=""
-                                   placeholder="请在此处输入密码">
-                        </div>
-                    </div>
-                    <div class="field is-grouped is-grouped-right">
-                        <div class="control">
-                            <input type="submit" class="button is-light" autofocus value="提交">
-                        </div>
-                        <div class="control">
-                            <input type="reset" class="button is-light" value="重置">
-                        </div>
-                    </div>
-                </form>
-
+    <main class="narrow-content">
+        <section class="card auth-card" aria-labelledby="loginTitle">
+            <div class="auth-logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 8.2 12 3 3 8.2v7.6L12 21l9-5.2V8.2Z"/>
+                    <path d="M3.3 8.3 12 13l8.7-4.7"/>
+                    <path d="M12 13v8"/>
+                </svg>
             </div>
-        </div>
-    </div>
+            <h1 class="auth-title" id="loginTitle">用户登录</h1>
+            <p class="auth-subtitle">登录 {{.option.WebsiteName}} 以管理文件与系统设置</p>
+
+            {{if .message}}
+            <div id="messageToast" class="alert is-danger" role="alert">
+                <div id="messageToastText">{{.message}}</div>
+            </div>
+            {{else}}
+            <div id="messageToast" class="alert is-hidden" role="alert">
+                <div id="messageToastText"></div>
+            </div>
+            {{end}}
+
+            <form action="/login" method="post">
+                <div class="field">
+                    <label class="label" for="loginUsername">用户名</label>
+                    <input class="input" id="loginUsername" name="username" type="text"
+                           required autocomplete="username" autofocus placeholder="请输入用户名">
+                </div>
+                <div class="field">
+                    <label class="label" for="loginPassword">密码</label>
+                    <div class="password-wrap">
+                        <input class="input" id="loginPassword" name="password" type="password"
+                               required autocomplete="current-password" placeholder="请输入密码">
+                        <button class="password-toggle" type="button" aria-label="显示密码"
+                                data-toggle-password="loginPassword">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="auth-actions">
+                    <button type="submit" class="btn btn-grad">立即登录</button>
+                    <button type="reset" class="btn btn-outline">重置</button>
+                </div>
+            </form>
+        </section>
+    </main>
     {{template "footer" .}}
 </div>
-
 {{template "modal"}}
-
 </body>
 </html>

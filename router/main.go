@@ -10,5 +10,5 @@ func SetRouter(router *gin.Engine) {
 	router.Use(middleware.AllStat())
 	setWebRouter(router)
 	setApiRouter(router)
-	router.NoRoute(controller.Get404Page)
+	router.NoRoute(middleware.ExtractUserInfo(), controller.Get404Page)
 }

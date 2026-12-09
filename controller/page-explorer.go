@@ -56,6 +56,8 @@ func GetExplorerPageOrFile(c *gin.Context) {
 			"username":       c.GetString("username"),
 			"files":          localFilesPtr,
 			"readmeFileLink": readmeFileLink,
+			"currentPath":    path,
+			"breadcrumbs":    common.BuildBreadcrumbs("/explorer", path, "根目录"),
 		})
 	} else {
 		c.File(filepath.Join(common.ExplorerRootPath, path))

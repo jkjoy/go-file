@@ -43,6 +43,7 @@ func GetIndexPage(c *gin.Context) {
 		"username": c.GetString("username"),
 		"files":    files,
 		"isQuery":  isQuery,
+		"page":     p,
 		"next":     next,
 		"prev":     prev,
 	})
@@ -98,7 +99,7 @@ func GetHelpPage(c *gin.Context) {
 }
 
 func Get404Page(c *gin.Context) {
-	common.RenderPage(c, http.StatusOK, "404.html", gin.H{
+	common.RenderPage(c, http.StatusNotFound, "404.html", gin.H{
 		"message":  "",
 		"option":   common.OptionMap,
 		"username": c.GetString("username"),

@@ -26,7 +26,6 @@ func InitOptionMap() {
 	common.OptionMap["ImageUploadPermission"] = strconv.Itoa(common.ImageUploadPermission)
 	common.OptionMap["ImageDownloadPermission"] = strconv.Itoa(common.ImageDownloadPermission)
 	common.OptionMap["WebsiteName"] = "Go File"
-	common.OptionMap["WebsiteTheme"] = common.DefaultThemeID
 	common.OptionMap["FooterInfo"] = ""
 	common.OptionMap["Version"] = common.Version
 	common.OptionMap["Notice"] = ""
@@ -38,9 +37,6 @@ func InitOptionMap() {
 }
 
 func UpdateOption(key string, value string) error {
-	if key == "WebsiteTheme" && !common.IsValidTheme(value) {
-		return errors.New("无效的主题模板")
-	}
 	if key == "StatEnabled" && value != "true" && value != "false" {
 		return errors.New("无效的统计开关")
 	}
@@ -61,8 +57,8 @@ func UpdateOption(key string, value string) error {
 }
 
 func updateOptionMap(key string, value string) {
-	if key == "WebsiteTheme" && !common.IsValidTheme(value) {
-		value = common.DefaultThemeID
+	if key == "WebsiteTheme" {
+		return
 	}
 	common.OptionMap[key] = value
 	if strings.HasSuffix(key, "Permission") {

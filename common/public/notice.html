@@ -1,27 +1,25 @@
 {{define "notice"}}
-<div class="box" id="notice" style="display: none">
-    <article class="media">
-        <div class="media-content">
-            <div class="content">
-                <div class="page-card-title">
-                    公告
-                </div>
-                <div class="page-card-text" style="padding-bottom: 16px">
-                    {{.option.Notice | unescape}}
-                </div>
-                <button class="button is-success is-outlined" style="float: right"
-                        onclick="document.getElementById('notice').style.display='none'">好的
-                </button>
-            </div>
-        </div>
-    </article>
-</div>
+<aside id="notice" class="is-hidden" aria-label="站点公告">
+    <div class="notice-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 9v4m0 4h.01"/>
+            <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>
+        </svg>
+        公告
+    </div>
+    <div class="notice-body">{{.option.Notice | unescape}}</div>
+    <div class="notice-foot">
+        <button class="btn btn-outline btn-sm" type="button" data-action="dismiss-notice">知道了</button>
+    </div>
+</aside>
 <script>
-    (async function () {
-        let notice = "{{.option.Notice}}";
+    (function () {
+        var notice = "{{.option.Notice}}";
         if (notice.trim() !== "" && localStorage.getItem("notice") !== notice) {
             localStorage.setItem("notice", notice);
-            document.getElementById('notice').style.display = 'block';
+            var el = document.getElementById("notice");
+            if (el) el.classList.remove("is-hidden");
         }
     })();
 </script>

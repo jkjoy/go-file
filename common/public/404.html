@@ -1,23 +1,29 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 {{template "header" .}}
 <body>
-<div>
+<div class="app-shell">
     {{template "nav" .}}
-    <div class="container">
-        <div class="normal-container">
-            <article id="messageToast" class="message is-danger">
-                <div class="message-body" id="messageToastText">
-                    页面不存在或者文件已被删除
-                </div>
-            </article>
-            {{template "progress"}}
-        </div>
-    </div>
+    <main class="narrow-content">
+        <section class="card status-card">
+            <div class="status-badge is-404" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/>
+                    <path d="M14 3v5h5"/>
+                    <path d="m9.5 12.5 5 5m0-5-5 5"/>
+                </svg>
+            </div>
+            <h1 class="status-title">404 · 页面不存在</h1>
+            <p class="status-desc">你访问的页面不存在，或者该文件已被删除。</p>
+            <div class="status-actions">
+                <a class="btn btn-grad" href="/">返回首页</a>
+                <button class="btn btn-outline" type="button" data-action="history-back">返回上一页</button>
+            </div>
+        </section>
+    </main>
     {{template "footer" .}}
 </div>
-
 {{template "modal"}}
-
 </body>
 </html>

@@ -58,7 +58,7 @@ func main() {
 
 	// Initialize HTTP server
 	server := gin.Default()
-	templates, err := common.NewThemeRenderer(common.FS)
+	templates, err := common.NewPageRenderer(common.FS)
 	if err != nil {
 		common.FatalLog(err)
 	}

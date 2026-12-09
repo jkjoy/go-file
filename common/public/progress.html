@@ -1,14 +1,10 @@
 {{define "progress"}}
-<div class="box" id="fileUploadCard" style="display: none">
-    <article class="media">
-        <div class="media-content">
-            <div class="content">
-                <div class="page-card-title" id="fileUploadTitle"></div>
-                <progress class="progress is-success" value="0" max="100" id="fileUploadProgress"></progress>
-                <div class="page-card-text" id="fileUploadDetail">
-                </div>
-            </div>
-        </div>
-    </article>
-</div>
+<section class="card upload-card is-hidden" id="fileUploadCard" aria-live="polite">
+    <div class="upload-card-head">
+        <div class="upload-status" id="fileUploadTitle">准备上传...</div>
+        <button class="btn btn-outline btn-sm" type="button" id="cancelUploadBtn" data-action="cancel-upload">取消上传</button>
+    </div>
+    <progress class="progress" value="0" max="100" id="fileUploadProgress"></progress>
+    <div class="upload-detail" id="fileUploadDetail"></div>
+</section>
 {{end}}
