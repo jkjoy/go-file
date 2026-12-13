@@ -247,6 +247,27 @@
         showModal('uploadModal');
     }
 
+    function extractXhrErrorMessage(xhr) {
+        const text = (xhr.responseText || '').trim();
+        if (text) {
+            try {
+                const parsed = JSON.parse(text);
+                if (parsed && typeof parsed.message === 'string' && parsed.message.trim()) {
+                    return parsed.message.trim();
+                }
+            } catch (_) {
+                // Ignore JSON parse errors for non-JSON responses
+            }
+            if (!text.startsWith('<')) {
+                return text.slice(0, 120);
+            }
+        }
+        if (xhr.status === 413) {
+            return '文件过大，超出服务器上传限制 (HTTP 413)';
+        }
+        return `HTTP ${xhr.status}`;
+    }
+
     function uploadFile() {
         const input = $('fileInput');
         const descEl = $('fileUploadDescription');
@@ -311,7 +332,7 @@
                 if (titleEl) titleEl.textContent = '上传完成，正在刷新...';
                 window.location.reload();
             } else {
-                const msg = xhr.responseText ? xhr.responseText.slice(0, 120) : `HTTP ${xhr.status}`;
+                const msg = extractXhrErrorMessage(xhr);
                 if (titleEl) titleEl.textContent = '文件上传失败';
                 if (detailEl) detailEl.textContent = msg;
                 showToast(`上传失败：${msg}`, 'danger');
@@ -623,8 +644,9 @@
             try {
                 res = JSON.parse(xhr.responseText);
             } catch (_) {
-                if (statusEl) statusEl.textContent = '上传失败：服务器响应异常';
-                showToast('图片上传失败', 'danger');
+                const msg = extractXhrErrorMessage(xhr);
+                if (statusEl) statusEl.textContent = `上传失败：${msg}`;
+                showToast(`图片上传失败：${msg}`, 'danger');
                 return;
             }
             if (xhr.status === 200 && res.success) {

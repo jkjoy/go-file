@@ -74,6 +74,7 @@ func UploadFile(c *gin.Context) {
 		c.Status(http.StatusInternalServerError)
 		return
 	}
+	links := make([]string, 0, len(files))
 	for _, file := range files {
 		// In case someone wants to upload to other folders.
 		filename := filepath.Base(file.Filename)
@@ -101,8 +102,15 @@ func UploadFile(c *gin.Context) {
 				return
 			}
 			_, err = f.WriteString(description)
+			closeErr := f.Close()
 			if err != nil {
 				message := "failed to write text to file: " + err.Error()
+				common.SysError(message)
+				c.String(http.StatusInternalServerError, message)
+				return
+			}
+			if closeErr != nil {
+				message := "failed to close file: " + closeErr.Error()
 				common.SysError(message)
 				c.String(http.StatusInternalServerError, message)
 				return
@@ -133,8 +141,13 @@ func UploadFile(c *gin.Context) {
 				continue
 			}
 		}
+		links = append(links, link)
 	}
-	c.Redirect(http.StatusSeeOther, "./")
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"message": "",
+		"data":    links,
+	})
 }
 
 func DeleteFile(c *gin.Context) {
