@@ -2,7 +2,6 @@ package controller
 
 import (
 	"fmt"
-	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
 	"go-file/common"
 	"go-file/model"
@@ -53,8 +52,17 @@ func GetManagePage(c *gin.Context) {
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
 	var uptime = time.Since(common.StartTime)
-	session := sessions.Default(c)
-	role := session.Get("role")
+	role := c.GetInt("role")
+	userId := c.GetInt("id")
+	now := time.Now()
+	stats := model.GetMemberStats(now)
+
+	var currentUserDTO UserDTO
+	if user, err := model.GetUserById(userId); err == nil && user != nil {
+		_ = user.EnsureInviteCode()
+		currentUserDTO = toUserDTO(user, now)
+	}
+
 	common.RenderPage(c, http.StatusOK, "manage.html", gin.H{
 		"message":                 "",
 		"option":                  common.OptionMap,
@@ -62,13 +70,18 @@ func GetManagePage(c *gin.Context) {
 		"memory":                  fmt.Sprintf("%d MB", m.Sys/1024/1024),
 		"uptime":                  common.Seconds2Time(int(uptime.Seconds())),
 		"userNum":                 model.CountTable("users"),
+		"activeVipNum":            stats.ActiveVip,
+		"invitedNum":              stats.Invited,
 		"fileNum":                 model.CountTable("files"),
 		"imageNum":                model.CountTable("images"),
 		"FileUploadPermission":    common.FileUploadPermission,
 		"FileDownloadPermission":  common.FileDownloadPermission,
 		"ImageUploadPermission":   common.ImageUploadPermission,
 		"ImageDownloadPermission": common.ImageDownloadPermission,
+		"RegisterMode":            common.RegisterMode,
+		"AllowUserInvite":         common.AllowUserInvite,
 		"isAdmin":                 role == common.RoleAdminUser,
+		"currentUser":             currentUserDTO,
 		"StatEnabled":             common.StatEnabled,
 		"StatRetentionDays":       common.StatRetentionDays,
 	})
@@ -84,9 +97,31 @@ func GetImagePage(c *gin.Context) {
 
 func GetLoginPage(c *gin.Context) {
 	common.RenderPage(c, http.StatusOK, "login.html", gin.H{
-		"message":  "",
-		"option":   common.OptionMap,
-		"username": c.GetString("username"),
+		"message":      "",
+		"option":       common.OptionMap,
+		"username":     c.GetString("username"),
+		"registerMode": common.RegisterMode,
+	})
+}
+
+func GetRegisterPage(c *gin.Context) {
+	inviteCode := common.NormalizeInviteCode(c.Query("code"))
+	if inviteCode == "" {
+		inviteCode = common.NormalizeInviteCode(c.Query("invite"))
+	}
+	var check *model.InviteCheckResult
+	if inviteCode != "" {
+		res := model.CheckInviteCode(inviteCode, time.Now())
+		check = &res
+	}
+	common.RenderPage(c, http.StatusOK, "register.html", gin.H{
+		"message":         "",
+		"option":          common.OptionMap,
+		"username":        c.GetString("username"),
+		"inviteCode":      inviteCode,
+		"inviteCheck":     check,
+		"registerMode":    common.RegisterMode,
+		"allowUserInvite": common.AllowUserInvite,
 	})
 }
 

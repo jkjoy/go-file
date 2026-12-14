@@ -40,6 +40,9 @@
                     上传
                 </button>
                 {{if not .username}}
+                {{if and .option.RegisterMode (ne .option.RegisterMode "closed")}}
+                <a class="btn btn-ghost" href="/register">注册</a>
+                {{end}}
                 <a class="btn btn-outline" href="/login">登录</a>
                 {{else}}
                 <div class="nav-user">

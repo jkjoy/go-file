@@ -1,26 +1,34 @@
 package model
 
 import (
-	"github.com/jinzhu/gorm"
-	_ "github.com/jinzhu/gorm/dialects/mysql"
-	_ "github.com/jinzhu/gorm/dialects/sqlite"
 	"fmt"
 	"go-file/common"
 	"os"
 	"strings"
+	"time"
+
+	"github.com/jinzhu/gorm"
+	_ "github.com/jinzhu/gorm/dialects/mysql"
+	_ "github.com/jinzhu/gorm/dialects/sqlite"
 )
 
 var DB *gorm.DB
 
 func createAdminAccount() {
 	var user User
+	hashed, err := common.HashPassword("123456")
+	if err != nil {
+		hashed = "123456"
+	}
 	DB.Where(User{Role: common.RoleAdminUser}).Attrs(User{
 		Username:    "admin",
-		Password:    "123456",
+		Password:    hashed,
 		Role:        common.RoleAdminUser,
 		Status:      common.UserStatusEnabled,
 		DisplayName: "Administrator",
+		CreatedAt:   time.Now().Unix(),
 	}).FirstOrCreate(&user)
+	ensureUserInviteCodes()
 }
 
 func CountTable(tableName string) (num int) {
@@ -56,6 +64,7 @@ func InitDB() (db *gorm.DB, err error) {
 		db.AutoMigrate(&File{})
 		db.AutoMigrate(&Image{})
 		db.AutoMigrate(&User{})
+		db.AutoMigrate(&InviteCode{}, &InviteRecord{})
 		db.AutoMigrate(&Option{})
 		db.AutoMigrate(&StatHour{}, &StatIP{}, &StatURL{})
 		createAdminAccount()

@@ -53,6 +53,12 @@
                     <button type="reset" class="btn btn-outline">重置</button>
                 </div>
             </form>
+            {{if and .option.RegisterMode (ne .option.RegisterMode "closed")}}
+            <p class="auth-footer">
+                {{if eq .option.RegisterMode "invite"}}持有邀请码？{{else}}还没有账号？{{end}}
+                <a href="/register">立即注册</a>
+            </p>
+            {{end}}
         </section>
     </main>
     {{template "footer" .}}

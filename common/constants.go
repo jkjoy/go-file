@@ -31,7 +31,14 @@ var StatURLNum = 20
 const (
 	RoleGuestUser  = 0
 	RoleCommonUser = 1
+	RoleVipUser    = 5
 	RoleAdminUser  = 10
+)
+
+const (
+	RegisterModeClosed = "closed"
+	RegisterModeInvite = "invite"
+	RegisterModeOpen   = "open"
 )
 
 var (
@@ -39,6 +46,8 @@ var (
 	FileDownloadPermission  = RoleGuestUser
 	ImageUploadPermission   = RoleGuestUser
 	ImageDownloadPermission = RoleGuestUser
+	RegisterMode            = RegisterModeInvite
+	AllowUserInvite         = true
 )
 
 var (

@@ -30,15 +30,38 @@ func InitOptionMap() {
 	common.OptionMap["Version"] = common.Version
 	common.OptionMap["Notice"] = ""
 	common.OptionMap["StatEnabled"] = strconv.FormatBool(common.StatEnabled)
+	common.OptionMap["RegisterMode"] = common.RegisterMode
+	common.OptionMap["AllowUserInvite"] = strconv.FormatBool(common.AllowUserInvite)
 	options, _ := AllOption()
 	for _, option := range options {
 		updateOptionMap(option.Key, option.Value)
 	}
 }
 
+func isValidPermissionValue(v string) bool {
+	switch v {
+	case strconv.Itoa(common.RoleGuestUser),
+		strconv.Itoa(common.RoleCommonUser),
+		strconv.Itoa(common.RoleVipUser),
+		strconv.Itoa(common.RoleAdminUser):
+		return true
+	default:
+		return false
+	}
+}
+
 func UpdateOption(key string, value string) error {
 	if key == "StatEnabled" && value != "true" && value != "false" {
 		return errors.New("无效的统计开关")
+	}
+	if key == "AllowUserInvite" && value != "true" && value != "false" {
+		return errors.New("无效的用户邀请开关")
+	}
+	if key == "RegisterMode" && value != common.RegisterModeClosed && value != common.RegisterModeInvite && value != common.RegisterModeOpen {
+		return errors.New("无效的注册模式")
+	}
+	if strings.HasSuffix(key, "Permission") && !isValidPermissionValue(value) {
+		return errors.New("无效的权限级别")
 	}
 
 	// Save to database first
@@ -76,5 +99,13 @@ func updateOptionMap(key string, value string) {
 	}
 	if key == "StatEnabled" {
 		common.StatEnabled = value == "true"
+	}
+	if key == "RegisterMode" {
+		if value == common.RegisterModeClosed || value == common.RegisterModeInvite || value == common.RegisterModeOpen {
+			common.RegisterMode = value
+		}
+	}
+	if key == "AllowUserInvite" {
+		common.AllowUserInvite = value == "true"
 	}
 }

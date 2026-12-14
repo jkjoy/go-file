@@ -1,18 +1,84 @@
 package middleware
 
 import (
-	"github.com/gin-contrib/sessions"
-	"github.com/gin-gonic/gin"
 	"go-file/common"
 	"go-file/model"
 	"net/http"
+	"time"
+
+	"github.com/gin-contrib/sessions"
+	"github.com/gin-gonic/gin"
 )
+
+type resolvedAuth struct {
+	id            int
+	username      string
+	role          int
+	effectiveRole int
+	authenticated bool
+	byToken       bool
+}
+
+func resolveRequestUser(c *gin.Context, allowToken bool) resolvedAuth {
+	session := sessions.Default(c)
+	sessionUsername := session.Get("username")
+	sessionRole := session.Get("role")
+	sessionId := session.Get("id")
+
+	if sessionUsername != nil {
+		usernameStr, _ := sessionUsername.(string)
+		roleInt, _ := sessionRole.(int)
+		idInt, _ := sessionId.(int)
+
+		if model.DB != nil && idInt > 0 {
+			user, err := model.GetUserById(idInt)
+			if err != nil || user == nil || user.Status != common.UserStatusEnabled {
+				session.Clear()
+				_ = session.Save()
+				return resolvedAuth{}
+			}
+			eff := user.EffectiveRole(time.Now())
+			return resolvedAuth{
+				id:            user.Id,
+				username:      user.Username,
+				role:          user.Role,
+				effectiveRole: eff,
+				authenticated: true,
+			}
+		}
+		if usernameStr != "" {
+			return resolvedAuth{
+				id:            idInt,
+				username:      usernameStr,
+				role:          roleInt,
+				effectiveRole: roleInt,
+				authenticated: true,
+			}
+		}
+	}
+
+	if allowToken {
+		token := c.Request.Header.Get("Authorization")
+		user := model.ValidateUserToken(token)
+		if user != nil && user.Username != "" {
+			eff := user.EffectiveRole(time.Now())
+			return resolvedAuth{
+				id:            user.Id,
+				username:      user.Username,
+				role:          user.Role,
+				effectiveRole: eff,
+				authenticated: true,
+				byToken:       true,
+			}
+		}
+	}
+	return resolvedAuth{}
+}
 
 func WebAuth() func(c *gin.Context) {
 	return func(c *gin.Context) {
-		session := sessions.Default(c)
-		username := session.Get("username")
-		if username == nil {
+		auth := resolveRequestUser(c, false)
+		if !auth.authenticated {
 			common.RenderPage(c, http.StatusForbidden, "login.html", gin.H{
 				"message": "未登录或登录已过期",
 				"option":  common.OptionMap,
@@ -20,74 +86,56 @@ func WebAuth() func(c *gin.Context) {
 			c.Abort()
 			return
 		}
-		c.Set("username", username)
-		c.Set("role", session.Get("role"))
-		c.Set("id", session.Get("id"))
+		c.Set("username", auth.username)
+		c.Set("role", auth.effectiveRole)
+		c.Set("rawRole", auth.role)
+		c.Set("id", auth.id)
 		c.Next()
 	}
 }
 
 func ExtractUserInfo() func(c *gin.Context) {
 	return func(c *gin.Context) {
-		session := sessions.Default(c)
-		username := session.Get("username")
-		if username == nil {
-			username = ""
+		auth := resolveRequestUser(c, false)
+		if auth.authenticated {
+			c.Set("username", auth.username)
+			c.Set("role", auth.effectiveRole)
+			c.Set("rawRole", auth.role)
+			c.Set("id", auth.id)
+		} else {
+			c.Set("username", "")
+			c.Set("role", common.RoleGuestUser)
 		}
-		c.Set("username", username)
 		c.Next()
 	}
 }
 
 func ApiAuth() func(c *gin.Context) {
 	return func(c *gin.Context) {
-		session := sessions.Default(c)
-		username := session.Get("username")
-		role := session.Get("role")
-		id := session.Get("id")
-		if username == nil {
-			// Check token
-			token := c.Request.Header.Get("Authorization")
-			user := model.ValidateUserToken(token)
-			if user != nil && user.Username != "" {
-				// Token is valid
-				username = user.Username
-				role = user.Role
-				id = user.Id
-			} else {
-				c.JSON(http.StatusForbidden, gin.H{
-					"success": false,
-					"message": "无权进行此操作，未登录或 token 无效",
-				})
-				c.Abort()
-				return
-			}
+		auth := resolveRequestUser(c, true)
+		if !auth.authenticated {
+			c.JSON(http.StatusForbidden, gin.H{
+				"success": false,
+				"message": "无权进行此操作，未登录或 token 无效",
+			})
+			c.Abort()
+			return
 		}
-		c.Set("username", username)
-		c.Set("role", role)
-		c.Set("id", id)
+		c.Set("username", auth.username)
+		c.Set("role", auth.effectiveRole)
+		c.Set("rawRole", auth.role)
+		c.Set("id", auth.id)
+		if auth.byToken {
+			c.Set("authByToken", "true")
+		}
 		c.Next()
 	}
 }
 
 func ApiAdminAuth() func(c *gin.Context) {
 	return func(c *gin.Context) {
-		session := sessions.Default(c)
-		username := session.Get("username")
-		role := session.Get("role")
-		id := session.Get("id")
-		if username == nil {
-			// Check token
-			token := c.Request.Header.Get("Authorization")
-			user := model.ValidateUserToken(token)
-			if user != nil && user.Username != "" {
-				// Token is valid
-				username = user.Username
-				role = user.Role
-				id = user.Id
-			}
-		}
-		if role != common.RoleAdminUser {
+		auth := resolveRequestUser(c, true)
+		if !auth.authenticated || auth.effectiveRole != common.RoleAdminUser {
 			c.JSON(http.StatusForbidden, gin.H{
 				"success": false,
 				"message": "无权进行此操作，未登录或 token 无效，或没有权限",
@@ -95,9 +143,13 @@ func ApiAdminAuth() func(c *gin.Context) {
 			c.Abort()
 			return
 		}
-		c.Set("username", username)
-		c.Set("role", role)
-		c.Set("id", id)
+		c.Set("username", auth.username)
+		c.Set("role", auth.effectiveRole)
+		c.Set("rawRole", auth.role)
+		c.Set("id", auth.id)
+		if auth.byToken {
+			c.Set("authByToken", "true")
+		}
 		c.Next()
 	}
 }

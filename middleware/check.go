@@ -1,48 +1,49 @@
 package middleware
 
 import (
-	"github.com/gin-contrib/sessions"
-	"github.com/gin-gonic/gin"
 	"go-file/common"
-	"go-file/model"
 	"net/http"
+
+	"github.com/gin-gonic/gin"
 )
 
 func permissionCheckHelper(c *gin.Context, requiredPermission int) {
 	c.Set("role", common.RoleGuestUser)
-	session := sessions.Default(c)
-	role := session.Get("role")
-	username := session.Get("username")
-	if username != nil {
+	auth := resolveRequestUser(c, true)
+	username := ""
+	role := common.RoleGuestUser
+	if auth.authenticated {
+		username = auth.username
+		role = auth.effectiveRole
 		c.Set("username", username)
-	} else {
-		// Check token
-		token := c.Request.Header.Get("Authorization")
-		user := model.ValidateUserToken(token)
-		if user != nil && user.Username != "" {
-			// Token is valid
-			username = user.Username
-			role = user.Role
-			c.Set("username", username)
-		} else {
-			c.Set("username", "访客用户")
+		c.Set("id", auth.id)
+		if auth.byToken {
+			c.Set("authByToken", "true")
 		}
+	} else {
+		c.Set("username", "访客用户")
 	}
+
 	if requiredPermission == common.RoleGuestUser {
+		c.Set("role", role)
 		c.Next()
 		return
 	}
-	if role == nil || role.(int) < requiredPermission {
+	if !auth.authenticated || role < requiredPermission {
+		message := "无权进行此操作，请检查你是否登录或者是否有相关权限"
+		if requiredPermission == common.RoleVipUser {
+			message = "此操作仅限 VIP 会员及以上权限使用，请升级会员或联系管理员"
+		}
 		if c.Request.URL.Path == "/explorer" {
 			common.RenderPage(c, http.StatusForbidden, "error.html", gin.H{
-				"message":  "无权访问此页面，请检查你是否登录或者是否有相关权限",
+				"message":  message,
 				"option":   common.OptionMap,
 				"username": username,
 			})
 		} else {
 			c.JSON(http.StatusForbidden, gin.H{
 				"success": false,
-				"message": "无权进行此操作，请检查你是否登录或者是否有相关权限",
+				"message": message,
 			})
 		}
 		c.Abort()

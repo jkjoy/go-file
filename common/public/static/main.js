@@ -323,8 +323,13 @@
             activeUploadXhr = null;
             if (cancelBtn) cancelBtn.hidden = true;
             if (xhr.status === 403) {
-                showToast('权限不足，请先登录', 'danger');
-                setTimeout(() => { window.location.href = '/login'; }, 600);
+                const msg = extractXhrErrorMessage(xhr);
+                if (titleEl) titleEl.textContent = '上传权限不足';
+                if (detailEl) detailEl.textContent = msg;
+                showToast(msg || '权限不足，请先登录', 'danger');
+                if (!document.querySelector('.nav-user')) {
+                    setTimeout(() => { window.location.href = '/login'; }, 800);
+                }
                 return;
             }
             if (xhr.status >= 200 && xhr.status < 400) {
@@ -636,8 +641,12 @@
 
         xhr.addEventListener('load', () => {
             if (xhr.status === 403) {
-                showToast('无上传权限，请先登录', 'danger');
-                setTimeout(() => { window.location.href = '/login'; }, 600);
+                const msg = extractXhrErrorMessage(xhr);
+                if (statusEl) statusEl.textContent = msg || '无上传权限';
+                showToast(msg || '无上传权限，请先登录', 'danger');
+                if (!document.querySelector('.nav-user')) {
+                    setTimeout(() => { window.location.href = '/login'; }, 800);
+                }
                 return;
             }
             let res;

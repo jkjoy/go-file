@@ -64,7 +64,7 @@ func TestEmbeddedTemplatesRenderEveryPageWithoutBulma(t *testing.T) {
 		t.Fatal(err)
 	}
 	pages := []string{
-		"index.html", "explorer.html", "image.html", "login.html",
+		"index.html", "explorer.html", "image.html", "login.html", "register.html",
 		"manage.html", "help.html", "video.html", "error.html",
 		"404.html", "text-copy.html",
 	}
@@ -92,8 +92,13 @@ func TestEmbeddedTemplatesRenderEveryPageWithoutBulma(t *testing.T) {
 					"ImageDownloadPermission": RoleGuestUser,
 					"StatEnabled":            true,
 					"StatRetentionDays":      30,
+					"RegisterMode":           RegisterModeInvite,
+					"AllowUserInvite":        true,
+					"registerMode":           RegisterModeInvite,
+					"inviteCode":             "TESTCODE",
 					"option": map[string]string{
 						"WebsiteName": "Test Files", "FooterInfo": "", "Notice": "", "Version": "test",
+						"RegisterMode": RegisterModeInvite,
 					},
 				}
 				if page == "explorer.html" && populated {
@@ -159,6 +164,12 @@ func TestManagePageSecurityAndStatsVisibility(t *testing.T) {
 		}
 		if tc.isAdmin && !strings.Contains(body, "DOMPurify.sanitize") {
 			t.Error("admin update check must sanitize markdown with DOMPurify")
+		}
+		if got := strings.Contains(body, `id="memberTab"`); got != tc.isAdmin {
+			t.Errorf("admin=%v: memberTab rendered = %v", tc.isAdmin, got)
+		}
+		if got := strings.Contains(body, `id="inviteTab"`); got != tc.isAdmin {
+			t.Errorf("admin=%v: inviteTab rendered = %v", tc.isAdmin, got)
 		}
 	}
 }

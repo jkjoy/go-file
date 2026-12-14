@@ -17,6 +17,8 @@ func setWebRouter(router *gin.Engine) {
 	router.GET("/public/icon/:file", controller.GetIconFile)
 	router.GET("/login", middleware.ExtractUserInfo(), controller.GetLoginPage)
 	router.POST("/login", middleware.CriticalRateLimit(), controller.Login)
+	router.GET("/register", middleware.ExtractUserInfo(), controller.GetRegisterPage)
+	router.POST("/register", middleware.CriticalRateLimit(), controller.Register)
 	router.GET("/logout", controller.Logout)
 	router.GET("/help", middleware.ExtractUserInfo(), controller.GetHelpPage)
 

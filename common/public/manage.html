@@ -15,11 +15,13 @@
                 <div class="tabs-nav" role="tablist" aria-label="系统管理选项卡">
                     {{if .isAdmin}}
                     <button id="statusTabList" class="tab-btn" type="button" role="tab" data-tab="statusTab">系统状况</button>
-                    <button id="userTabList" class="tab-btn" type="button" role="tab" data-tab="userTab">账户管理</button>
+                    <button id="userTabList" class="tab-btn" type="button" role="tab" data-tab="userTab">账户与邀请</button>
+                    <button id="memberTabList" class="tab-btn" type="button" role="tab" data-tab="memberTab">会员管理</button>
+                    <button id="inviteTabList" class="tab-btn" type="button" role="tab" data-tab="inviteTab">邀请码管理</button>
                     <button id="fileTabList" class="tab-btn" type="button" role="tab" data-tab="fileTab">文件管理</button>
                     <button id="settingTabList" class="tab-btn" type="button" role="tab" data-tab="settingTab">系统设置</button>
                     {{else}}
-                    <button id="userTabList" class="tab-btn" type="button" role="tab" data-tab="userTab">账户管理</button>
+                    <button id="userTabList" class="tab-btn" type="button" role="tab" data-tab="userTab">账户与邀请</button>
                     <button id="fileTabList" class="tab-btn" type="button" role="tab" data-tab="fileTab">文件管理</button>
                     {{end}}
                 </div>
@@ -36,8 +38,16 @@
                             <div class="metric-value">{{.memory}}</div>
                         </div>
                         <div class="metric-card">
-                            <div class="metric-label">注册用户数</div>
+                            <div class="metric-label">注册会员数</div>
                             <div class="metric-value">{{.userNum}}</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">有效 VIP 会员</div>
+                            <div class="metric-value">{{.activeVipNum}}</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">邀请注册数</div>
+                            <div class="metric-value">{{.invitedNum}}</div>
                         </div>
                         <div class="metric-card">
                             <div class="metric-label">上传文件数</div>
@@ -127,20 +137,41 @@
                         </div>
                         <p class="form-hint" style="margin-top: 12px">统计数据保存在数据库中，保留最近 {{.StatRetentionDays}} 天；静态资源与统计接口自身的请求不计入。</p>
                         {{else}}
-                        <p class="muted">访问统计未启用，可在「系统设置 → 统计设置」中开启。</p>
+                        <p class="muted">访问统计未启用，可在「系统设置 → 权限与统计设置」中开启。</p>
                         {{end}}
                     </div>
                 </section>
                 {{end}}
 
                 <section id="userTab" class="tab-panel" role="tabpanel">
+                    <div class="subcard member-profile-bar">
+                        <div class="member-profile-main">
+                            <div class="member-avatar" id="selfAvatar" aria-hidden="true">U</div>
+                            <div class="member-profile-meta">
+                                <div class="member-profile-name">
+                                    <span id="selfDisplayName">{{if .currentUser.DisplayName}}{{.currentUser.DisplayName}}{{else}}{{.username}}{{end}}</span>
+                                    <span class="muted" style="font-size: 13px; font-weight: 500">@{{.username}}</span>
+                                    <span id="selfRoleBadge" class="badge badge-muted">加载中</span>
+                                </div>
+                                <div class="member-profile-sub" id="selfMembershipDesc">正在获取会员权益状态...</div>
+                            </div>
+                        </div>
+                        <div class="member-profile-stats">
+                            <div class="mini-stat">
+                                <span class="mini-stat-label">已成功邀请</span>
+                                <span class="mini-stat-value" id="selfInviteCount">{{.currentUser.InviteCount}} 人</span>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="panel-grid">
                         <div class="subcard">
                             <h3 class="subcard-title">个人资料与凭证</h3>
                             <div class="field">
                                 <label class="label" for="inputDisplayName">更改显示名称</label>
                                 <div class="input-group">
-                                    <input class="input" id="inputDisplayName" type="text" placeholder="请输入新的显示名称">
+                                    <input class="input" id="inputDisplayName" type="text"
+                                           value="{{.currentUser.DisplayName}}" placeholder="请输入新的显示名称">
                                     <button class="btn btn-primary" type="button" id="btnUpdateDisplayName">提交</button>
                                 </div>
                             </div>
@@ -149,7 +180,7 @@
                                 <div class="input-group">
                                     <div class="password-wrap">
                                         <input class="input" id="inputPassword" type="password"
-                                               autocomplete="new-password" placeholder="请输入新的密码">
+                                               autocomplete="new-password" placeholder="请输入新密码（至少 6 位）">
                                         <button class="password-toggle" type="button" aria-label="显示密码"
                                                 data-toggle-password="inputPassword">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -181,64 +212,276 @@
                         </div>
                     </div>
 
-                    {{if .isAdmin}}
-                    <div class="panel-grid" style="margin-top: 18px">
+                    <div class="subcard" style="margin-top: 18px" id="selfInviteCard">
+                        <div class="subcard-head">
+                            <h3 class="subcard-title">我的邀请注册</h3>
+                            <span id="selfInviteStatusBadge" class="badge badge-ok">个人邀请已开放</span>
+                        </div>
+                        <p class="form-hint" style="margin: 0 0 14px" id="selfInviteHint">
+                            分享你的专属邀请链接或邀请码，好友通过链接打开注册页时将自动填充邀请码。
+                        </p>
+                        <div class="invite-share-row">
+                            <div class="field" style="margin-bottom: 0">
+                                <label class="label" for="selfInviteCodeInput">我的专属邀请码</label>
+                                <input class="input is-mono is-upper" id="selfInviteCodeInput" type="text" readonly
+                                       value="{{.currentUser.InviteCode}}">
+                            </div>
+                            <div class="field" style="margin-bottom: 0">
+                                <label class="label" for="selfInviteLinkInput">我的专属邀请链接</label>
+                                <input class="input is-mono" id="selfInviteLinkInput" type="text" readonly>
+                            </div>
+                        </div>
+                        <div class="btn-row">
+                            <button class="btn btn-primary btn-sm" type="button"
+                                    data-action="copy-target"
+                                    data-target="selfInviteLinkInput"
+                                    data-copied-label="已复制链接">复制邀请链接</button>
+                            <button class="btn btn-outline btn-sm" type="button"
+                                    data-action="copy-target"
+                                    data-target="selfInviteCodeInput"
+                                    data-copied-label="已复制邀请码">复制邀请码</button>
+                            <button class="btn btn-outline btn-sm" type="button" id="btnSelfInviteQR">邀请二维码</button>
+                            <button class="btn btn-ghost btn-sm" type="button" id="btnResetSelfInviteCode">重置邀请码</button>
+                        </div>
+
+                        <div style="margin-top: 16px">
+                            <h4 style="font-size: 13.5px; margin: 0 0 8px; color: var(--muted)">我邀请的成员</h4>
+                            <div class="data-table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                    <tr>
+                                        <th>成员用户名</th>
+                                        <th>使用邀请码</th>
+                                        <th>注册时间</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="selfInviteRecordsBody">
+                                    <tr><td colspan="3" class="muted" style="text-align: center">加载中...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                {{if .isAdmin}}
+                <section id="memberTab" class="tab-panel" role="tabpanel">
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-label">总会员数</div>
+                            <div class="kpi-value" id="kpiMemberTotal">-</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">有效 VIP 会员</div>
+                            <div class="kpi-value" id="kpiMemberVip">-</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">受邀注册会员</div>
+                            <div class="kpi-value" id="kpiMemberInvited">-</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">已封禁账号</div>
+                            <div class="kpi-value" id="kpiMemberDisabled">-</div>
+                        </div>
+                    </div>
+
+                    <div class="admin-toolbar">
+                        <div class="admin-toolbar-filters">
+                            <input class="input" id="memberSearchInput" type="search" placeholder="搜索用户名、显示名、邀请人、备注...">
+                            <select class="select" id="memberRoleFilter" aria-label="按等级筛选">
+                                <option value="">全部等级</option>
+                                <option value="admin">管理员</option>
+                                <option value="vip">有效 VIP</option>
+                                <option value="vip_expired">已过期 VIP</option>
+                                <option value="common">普通用户</option>
+                            </select>
+                            <select class="select" id="memberStatusFilter" aria-label="按状态筛选">
+                                <option value="0">全部状态</option>
+                                <option value="1">正常</option>
+                                <option value="2">已封禁</option>
+                            </select>
+                        </div>
+                        <div class="admin-toolbar-actions">
+                            <button class="btn btn-outline btn-sm" type="button" id="btnRefreshMembers">刷新</button>
+                            <button class="btn btn-grad btn-sm" type="button" id="btnOpenCreateMember">添加会员</button>
+                        </div>
+                    </div>
+
+                    <div class="data-table-wrap">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th>会员</th>
+                                <th>等级与有效期</th>
+                                <th>状态</th>
+                                <th>邀请关系</th>
+                                <th>注册 / 最近登录</th>
+                                <th>操作</th>
+                            </tr>
+                            </thead>
+                            <tbody id="memberTableBody">
+                            <tr><td colspan="6" class="muted" style="text-align: center">加载中...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="table-pager">
+                        <span id="memberPagerInfo">共 0 条记录</span>
+                        <div class="btn-row">
+                            <button class="btn btn-outline btn-sm" type="button" id="btnMemberPrev">上一页</button>
+                            <button class="btn btn-outline btn-sm" type="button" id="btnMemberNext">下一页</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="inviteTab" class="tab-panel" role="tabpanel">
+                    <div class="section-stack">
                         <div class="subcard">
-                            <h3 class="subcard-title">添加用户</h3>
-                            <div class="field">
-                                <label class="label" for="newUserType">用户角色</label>
-                                <div class="select-wrap">
-                                    <select class="select" id="newUserType">
-                                        <option value="1">普通用户</option>
-                                        <option value="10">管理员用户</option>
-                                    </select>
+                            <div class="subcard-head">
+                                <h3 class="subcard-title">生成邀请码</h3>
+                                <span class="form-hint" style="margin: 0">支持批量生成或自定义，注册页打开邀请链接将自动填充</span>
+                            </div>
+                            <div class="form-grid-3">
+                                <div class="field">
+                                    <label class="label" for="inviteGenCount">生成数量（1-50）</label>
+                                    <input class="input" id="inviteGenCount" type="number" min="1" max="50" value="1">
+                                </div>
+                                <div class="field">
+                                    <label class="label" for="inviteGenCustomCode">自定义邀请码 <span class="muted">（选填，仅单条）</span></label>
+                                    <input class="input is-mono is-upper" id="inviteGenCustomCode" type="text" placeholder="留空自动随机生成">
+                                </div>
+                                <div class="field">
+                                    <label class="label" for="inviteGenMaxUses">可用次数 <span class="muted">（0 = 不限）</span></label>
+                                    <input class="input" id="inviteGenMaxUses" type="number" min="0" value="1">
+                                </div>
+                                <div class="field">
+                                    <label class="label" for="inviteGenRole">注册赋予等级</label>
+                                    <div class="select-wrap">
+                                        <select class="select" id="inviteGenRole">
+                                            <option value="1">普通用户</option>
+                                            <option value="5">VIP 会员</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="field" id="inviteGenVipDaysWrap" hidden>
+                                    <label class="label" for="inviteGenVipDays">赠送 VIP 天数 <span class="muted">（0 = 永久）</span></label>
+                                    <input class="input" id="inviteGenVipDays" type="number" min="0" value="30">
+                                    <div class="vip-quick-pills">
+                                        <button class="vip-pill-btn" type="button" data-vip-preset="7">7天</button>
+                                        <button class="vip-pill-btn" type="button" data-vip-preset="30">30天</button>
+                                        <button class="vip-pill-btn" type="button" data-vip-preset="90">90天</button>
+                                        <button class="vip-pill-btn" type="button" data-vip-preset="365">365天</button>
+                                        <button class="vip-pill-btn" type="button" data-vip-preset="0">永久</button>
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label class="label" for="inviteGenExpireDays">邀请码有效期（天）<span class="muted">（0 = 永不过期）</span></label>
+                                    <input class="input" id="inviteGenExpireDays" type="number" min="0" value="0">
+                                </div>
+                                <div class="field">
+                                    <label class="label" for="inviteGenRemark">备注</label>
+                                    <input class="input" id="inviteGenRemark" type="text" placeholder="例如：首批内测、VIP 兑换活动">
                                 </div>
                             </div>
-                            <div class="field">
-                                <label class="label" for="newUserName">用户名</label>
-                                <input class="input" type="text" placeholder="请输入用户名" id="newUserName" autocomplete="off">
+                            <div class="btn-row" style="margin-top: 14px">
+                                <button class="btn btn-grad" type="button" id="btnGenerateInvites">生成邀请码</button>
                             </div>
-                            <div class="field">
-                                <label class="label" for="newUserPassword">初始密码</label>
-                                <div class="password-wrap">
-                                    <input class="input" type="password" placeholder="请输入初始密码"
-                                           id="newUserPassword" autocomplete="new-password">
-                                    <button class="password-toggle" type="button" aria-label="显示密码"
-                                            data-toggle-password="newUserPassword">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
-                                            <circle cx="12" cy="12" r="3"/>
-                                        </svg>
-                                    </button>
+
+                            <div class="generated-codes-box is-hidden" id="generatedCodesBox">
+                                <div class="generated-codes-head">
+                                    <strong id="generatedCodesTitle">已生成邀请码</strong>
+                                    <div class="btn-row">
+                                        <button class="btn btn-outline btn-sm" type="button" id="btnCopyAllGenCodes">复制全部邀请码</button>
+                                        <button class="btn btn-primary btn-sm" type="button" id="btnCopyAllGenLinks">复制全部邀请链接</button>
+                                    </div>
                                 </div>
+                                <div class="generated-codes-list" id="generatedCodesList"></div>
                             </div>
-                            <button class="btn btn-primary" type="button" id="btnCreateUser">创建用户</button>
                         </div>
 
                         <div class="subcard">
-                            <h3 class="subcard-title">管理用户</h3>
-                            <div class="field">
-                                <label class="label" for="manageAction">执行操作</label>
-                                <div class="select-wrap">
-                                    <select class="select" id="manageAction">
-                                        <option value="disable">封禁用户</option>
-                                        <option value="enable">解封用户</option>
-                                        <option value="delete">删除用户</option>
-                                        <option value="promote">提升为管理员</option>
-                                        <option value="demote">降级为普通用户</option>
+                            <div class="subcard-head">
+                                <h3 class="subcard-title">邀请码列表</h3>
+                            </div>
+                            <div class="admin-toolbar">
+                                <div class="admin-toolbar-filters">
+                                    <input class="input" id="inviteSearchInput" type="search" placeholder="搜索邀请码、备注、创建人...">
+                                    <select class="select" id="inviteStateFilter" aria-label="按邀请码状态筛选">
+                                        <option value="">全部状态</option>
+                                        <option value="active">可用</option>
+                                        <option value="exhausted">已用完</option>
+                                        <option value="expired">已过期</option>
+                                        <option value="disabled">已禁用</option>
                                     </select>
                                 </div>
+                                <div class="admin-toolbar-actions">
+                                    <button class="btn btn-outline btn-sm" type="button" id="btnRefreshInvites">刷新</button>
+                                </div>
                             </div>
-                            <div class="field">
-                                <label class="label" for="manageUserName">目标用户名</label>
-                                <input class="input" type="text" placeholder="请输入要操作的用户名" id="manageUserName" autocomplete="off">
+                            <div class="data-table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                    <tr>
+                                        <th>邀请码</th>
+                                        <th>注册权益</th>
+                                        <th>使用次数</th>
+                                        <th>过期时间</th>
+                                        <th>状态</th>
+                                        <th>备注 / 创建人</th>
+                                        <th>操作</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="inviteTableBody">
+                                    <tr><td colspan="7" class="muted" style="text-align: center">加载中...</td></tr>
+                                    </tbody>
+                                </table>
                             </div>
-                            <button class="btn btn-outline" type="button" id="btnManageUser">执行操作</button>
+                            <div class="table-pager">
+                                <span id="invitePagerInfo">共 0 条记录</span>
+                                <div class="btn-row">
+                                    <button class="btn btn-outline btn-sm" type="button" id="btnInvitePrev">上一页</button>
+                                    <button class="btn btn-outline btn-sm" type="button" id="btnInviteNext">下一页</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="subcard">
+                            <div class="subcard-head">
+                                <h3 class="subcard-title">邀请注册记录</h3>
+                                <div class="btn-row">
+                                    <input class="input is-mono is-upper" id="recordCodeFilter" type="search"
+                                           style="width: 170px; min-height: 32px; padding: 4px 10px" placeholder="按邀请码筛选">
+                                    <button class="btn btn-outline btn-sm" type="button" id="btnRefreshRecords">刷新</button>
+                                </div>
+                            </div>
+                            <div class="data-table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                    <tr>
+                                        <th>新注册会员</th>
+                                        <th>邀请来源</th>
+                                        <th>邀请人</th>
+                                        <th>使用邀请码</th>
+                                        <th>获赠权益</th>
+                                        <th>注册时间</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="inviteRecordsBody">
+                                    <tr><td colspan="6" class="muted" style="text-align: center">加载中...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="table-pager">
+                                <span id="recordPagerInfo">共 0 条记录</span>
+                                <div class="btn-row">
+                                    <button class="btn btn-outline btn-sm" type="button" id="btnRecordPrev">上一页</button>
+                                    <button class="btn btn-outline btn-sm" type="button" id="btnRecordNext">下一页</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    {{end}}
                 </section>
+                {{end}}
 
                 <section id="fileTab" class="tab-panel" role="tabpanel">
                     <div class="subcard">
@@ -265,6 +508,7 @@
                                     <select class="select" id="FileUploadPermission" data-option-key="FileUploadPermission">
                                         <option value="0">访客用户</option>
                                         <option value="1">普通用户</option>
+                                        <option value="5">VIP 会员</option>
                                         <option value="10">管理员用户</option>
                                     </select>
                                 </div>
@@ -275,6 +519,7 @@
                                     <select class="select" id="FileDownloadPermission" data-option-key="FileDownloadPermission">
                                         <option value="0">访客用户</option>
                                         <option value="1">普通用户</option>
+                                        <option value="5">VIP 会员</option>
                                         <option value="10">管理员用户</option>
                                     </select>
                                 </div>
@@ -285,6 +530,7 @@
                                     <select class="select" id="ImageUploadPermission" data-option-key="ImageUploadPermission">
                                         <option value="0">访客用户</option>
                                         <option value="1">普通用户</option>
+                                        <option value="5">VIP 会员</option>
                                         <option value="10">管理员用户</option>
                                     </select>
                                 </div>
@@ -295,6 +541,7 @@
                                     <select class="select" id="ImageDownloadPermission" data-option-key="ImageDownloadPermission">
                                         <option value="0">访客用户</option>
                                         <option value="1">普通用户</option>
+                                        <option value="5">VIP 会员</option>
                                         <option value="10">管理员用户</option>
                                     </select>
                                 </div>
@@ -310,29 +557,55 @@
                             </div>
                         </div>
 
-                        <div class="subcard">
-                            <h3 class="subcard-title">站点自定义</h3>
-                            <div class="field">
-                                <label class="label" for="inputWebsiteName">站点名称</label>
-                                <div class="input-group">
-                                    <input class="input" id="inputWebsiteName" type="text"
-                                           value="{{.option.WebsiteName}}" placeholder="请输入站点名称">
-                                    <button class="btn btn-primary" type="button" data-save-option="WebsiteName" data-input-id="inputWebsiteName">更新</button>
+                        <div class="section-stack">
+                            <div class="subcard">
+                                <h3 class="subcard-title">注册与邀请设置</h3>
+                                <div class="field">
+                                    <label class="label" for="RegisterMode">用户注册模式</label>
+                                    <div class="select-wrap">
+                                        <select class="select" id="RegisterMode">
+                                            <option value="closed">关闭注册（仅管理员手动添加）</option>
+                                            <option value="invite">仅邀请注册（需邀请码或邀请链接）</option>
+                                            <option value="open">开放注册（邀请码选填，填写仍生效）</option>
+                                        </select>
+                                    </div>
+                                    <p class="form-hint">切换后立即生效，控制 /register 注册入口及邀请码必填规则。</p>
+                                </div>
+                                <div class="field">
+                                    <label class="label" for="AllowUserInvite">用户个人邀请功能</label>
+                                    <div class="select-wrap">
+                                        <select class="select" id="AllowUserInvite">
+                                            <option value="true">启用（允许注册用户通过个人邀请链接邀请好友）</option>
+                                            <option value="false">关闭（仅允许使用管理员发放的邀请码）</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="field">
-                                <label class="label" for="inputFooterInfo">页脚信息（支持 HTML）</label>
-                                <div class="input-group">
-                                    <input class="input" id="inputFooterInfo" type="text"
-                                           value="{{.option.FooterInfo}}" placeholder="留空则显示默认页脚">
-                                    <button class="btn btn-primary" type="button" data-save-option="FooterInfo" data-input-id="inputFooterInfo">更新</button>
+
+                            <div class="subcard">
+                                <h3 class="subcard-title">站点自定义</h3>
+                                <div class="field">
+                                    <label class="label" for="inputWebsiteName">站点名称</label>
+                                    <div class="input-group">
+                                        <input class="input" id="inputWebsiteName" type="text"
+                                               value="{{.option.WebsiteName}}" placeholder="请输入站点名称">
+                                        <button class="btn btn-primary" type="button" data-save-option="WebsiteName" data-input-id="inputWebsiteName">更新</button>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="field">
-                                <label class="label" for="inputNotice">站点公告（支持 HTML）</label>
-                                <textarea class="textarea" id="inputNotice" placeholder="留空则不弹出公告">{{.option.Notice}}</textarea>
-                                <div style="margin-top: 10px">
-                                    <button class="btn btn-primary" type="button" data-save-option="Notice" data-input-id="inputNotice">更新公告</button>
+                                <div class="field">
+                                    <label class="label" for="inputFooterInfo">页脚信息（支持 HTML）</label>
+                                    <div class="input-group">
+                                        <input class="input" id="inputFooterInfo" type="text"
+                                               value="{{.option.FooterInfo}}" placeholder="留空则显示默认页脚">
+                                        <button class="btn btn-primary" type="button" data-save-option="FooterInfo" data-input-id="inputFooterInfo">更新</button>
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label class="label" for="inputNotice">站点公告（支持 HTML）</label>
+                                    <textarea class="textarea" id="inputNotice" placeholder="留空则不弹出公告">{{.option.Notice}}</textarea>
+                                    <div style="margin-top: 10px">
+                                        <button class="btn btn-primary" type="button" data-save-option="Notice" data-input-id="inputNotice">更新公告</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -344,6 +617,158 @@
     </main>
     {{template "footer" .}}
 </div>
+
+{{if .isAdmin}}
+<!-- Create Member Modal -->
+<div class="modal" id="createMemberModal" role="dialog" aria-modal="true" aria-labelledby="createMemberModalTitle" aria-hidden="true">
+    <div class="modal-background" data-close-modal="createMemberModal"></div>
+    <div class="modal-content">
+        <button class="modal-close" type="button" aria-label="关闭" data-close-modal="createMemberModal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+        </button>
+        <h3 class="modal-title" id="createMemberModalTitle">添加会员</h3>
+        <div class="form-grid-2">
+            <div class="field">
+                <label class="label" for="newUserName">用户名</label>
+                <input class="input" id="newUserName" type="text" placeholder="2-32 位字母或数字" autocomplete="off">
+            </div>
+            <div class="field">
+                <label class="label" for="newUserDisplayName">显示名称 <span class="muted">（选填）</span></label>
+                <input class="input" id="newUserDisplayName" type="text" placeholder="留空默认与用户名一致" autocomplete="off">
+            </div>
+            <div class="field">
+                <label class="label" for="newUserPassword">初始密码</label>
+                <div class="password-wrap">
+                    <input class="input" id="newUserPassword" type="password" placeholder="至少 6 位" autocomplete="new-password">
+                    <button class="password-toggle" type="button" aria-label="显示密码" data-toggle-password="newUserPassword">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="field">
+                <label class="label" for="newUserType">会员等级</label>
+                <div class="select-wrap">
+                    <select class="select" id="newUserType">
+                        <option value="1">普通用户</option>
+                        <option value="5">VIP 会员</option>
+                        <option value="10">管理员用户</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="field" id="newUserVipDaysWrap" style="margin-top: 12px" hidden>
+            <label class="label" for="newUserVipDays">VIP 有效期（天）<span class="muted">（0 = 永久 VIP）</span></label>
+            <input class="input" id="newUserVipDays" type="number" min="0" value="30">
+        </div>
+        <div class="field" style="margin-top: 12px">
+            <label class="label" for="newUserRemark">管理员备注 <span class="muted">（选填）</span></label>
+            <input class="input" id="newUserRemark" type="text" placeholder="仅管理员可见">
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" data-close-modal="createMemberModal">取消</button>
+            <button class="btn btn-grad" type="button" id="btnCreateUser">确认添加</button>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Member Modal -->
+<div class="modal" id="editMemberModal" role="dialog" aria-modal="true" aria-labelledby="editMemberModalTitle" aria-hidden="true">
+    <div class="modal-background" data-close-modal="editMemberModal"></div>
+    <div class="modal-content">
+        <button class="modal-close" type="button" aria-label="关闭" data-close-modal="editMemberModal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+        </button>
+        <h3 class="modal-title" id="editMemberModalTitle">编辑会员</h3>
+        <input type="hidden" id="editMemberId">
+        <div class="form-grid-2">
+            <div class="field">
+                <label class="label" for="editMemberUsername">用户名</label>
+                <input class="input" id="editMemberUsername" type="text" readonly>
+            </div>
+            <div class="field">
+                <label class="label" for="editMemberDisplayName">显示名称</label>
+                <input class="input" id="editMemberDisplayName" type="text">
+            </div>
+            <div class="field">
+                <label class="label" for="editMemberRole">会员等级</label>
+                <div class="select-wrap">
+                    <select class="select" id="editMemberRole">
+                        <option value="1">普通用户</option>
+                        <option value="5">VIP 会员</option>
+                        <option value="10">管理员用户</option>
+                    </select>
+                </div>
+            </div>
+            <div class="field">
+                <label class="label" for="editMemberStatus">账号状态</label>
+                <div class="select-wrap">
+                    <select class="select" id="editMemberStatus">
+                        <option value="1">正常</option>
+                        <option value="2">已封禁</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div id="editMemberVipPanel" style="margin-top: 12px" hidden>
+            <div class="form-grid-2">
+                <div class="field">
+                    <label class="label" for="editMemberVipMode">VIP 有效期设置</label>
+                    <div class="select-wrap">
+                        <select class="select" id="editMemberVipMode">
+                            <option value="keep">保持当前有效期不变</option>
+                            <option value="extend_days">在当前有效期上续期（天）</option>
+                            <option value="days">从今日起重新计算（天）</option>
+                            <option value="timestamp">指定具体到期日期</option>
+                            <option value="permanent">设为永久 VIP</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="field" id="editMemberVipDaysWrap" hidden>
+                    <label class="label" for="editMemberVipDays">天数</label>
+                    <input class="input" id="editMemberVipDays" type="number" min="1" value="30">
+                </div>
+                <div class="field" id="editMemberVipDateWrap" hidden>
+                    <label class="label" for="editMemberVipDate">到期日期时间</label>
+                    <input class="input" id="editMemberVipDate" type="datetime-local">
+                </div>
+            </div>
+            <p class="form-hint" id="editMemberVipCurrentHint"></p>
+        </div>
+
+        <div class="field" style="margin-top: 12px">
+            <label class="label" for="editMemberPassword">重置登录密码 <span class="muted">（留空则不修改）</span></label>
+            <div class="password-wrap">
+                <input class="input" id="editMemberPassword" type="password" placeholder="输入新密码（至少 6 位）" autocomplete="new-password">
+                <button class="password-toggle" type="button" aria-label="显示密码" data-toggle-password="editMemberPassword">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="field">
+            <label class="label" for="editMemberRemark">管理员备注</label>
+            <input class="input" id="editMemberRemark" type="text" placeholder="仅管理员可见">
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" data-close-modal="editMemberModal">取消</button>
+            <button class="btn btn-primary" type="button" id="btnSaveMemberEdit">保存修改</button>
+        </div>
+    </div>
+</div>
+{{end}}
+
 {{template "modal"}}
 
 {{if .isAdmin}}
@@ -355,9 +780,51 @@
 {{end}}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        var defaultTab = "{{if .isAdmin}}statusTab{{else}}userTab{{end}}";
+        var isAdmin = {{if .isAdmin}}true{{else}}false{{end}};
+        var currentUserId = {{if .currentUser}}{{.currentUser.Id}}{{else}}0{{end}};
+        var defaultTab = isAdmin ? "statusTab" : "userTab";
         var statChart = null;
         var lastTrendData = null;
+
+        var loadedTabs = {};
+
+        function formatTime(ts) {
+            if (!ts || Number(ts) <= 0) return "-";
+            var d = new Date(Number(ts) * 1000);
+            var pad = function (n) { return String(n).padStart(2, "0"); };
+            return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+                " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+        }
+
+        function toDatetimeLocalValue(ts) {
+            if (!ts || Number(ts) <= 0) return "";
+            var d = new Date(Number(ts) * 1000);
+            var pad = function (n) { return String(n).padStart(2, "0"); };
+            return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+                "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+        }
+
+        function buildInviteUrl(code) {
+            return window.location.origin + "/register?code=" + encodeURIComponent(code || "");
+        }
+
+        function buildPersonalInviteUrl(code) {
+            return window.location.origin + "/register?invite=" + encodeURIComponent(code || "");
+        }
+
+        function makeBadge(text, cls) {
+            var span = document.createElement("span");
+            span.className = "badge " + cls;
+            span.textContent = text;
+            return span;
+        }
+
+        function roleBadgeForUser(u) {
+            if (u.role === 10) return makeBadge("管理员", "badge-admin");
+            if (u.role === 5 && u.isVipActive) return makeBadge("VIP 会员", "badge-vip");
+            if (u.role === 5 && u.isVipExpired) return makeBadge("VIP 已过期", "badge-warn");
+            return makeBadge("普通用户", "badge-muted");
+        }
 
         function openTab(tabName, pushUrl) {
             var panel = document.getElementById(tabName);
@@ -381,6 +848,19 @@
             if (tabName === "statusTab" && statChart) {
                 setTimeout(function () { statChart.resize(); }, 0);
             }
+            if (tabName === "userTab" && !loadedTabs.userTab) {
+                loadedTabs.userTab = true;
+                loadSelfProfile();
+            }
+            if (isAdmin && tabName === "memberTab" && !loadedTabs.memberTab) {
+                loadedTabs.memberTab = true;
+                loadMembers();
+            }
+            if (isAdmin && tabName === "inviteTab" && !loadedTabs.inviteTab) {
+                loadedTabs.inviteTab = true;
+                loadInvites();
+                loadInviteRecords();
+            }
         }
 
         document.querySelectorAll(".tab-btn").forEach(function (btn) {
@@ -389,19 +869,16 @@
             });
         });
 
-        var params = new URLSearchParams(window.location.search);
-        openTab(params.get("tab") || defaultTab, false);
-
-        /* Account & File Actions */
+        /* Helpers */
         var bindClick = function (id, fn) {
             var el = document.getElementById(id);
             if (el) el.addEventListener("click", fn);
         };
-        bindClick("btnUpdateDisplayName", function () { GoFile.updateUser("displayName", "inputDisplayName"); });
+        bindClick("btnUpdateDisplayName", function () {
+            GoFile.updateUser("displayName", "inputDisplayName").then(function () { loadSelfProfile(); });
+        });
         bindClick("btnUpdatePassword", function () { GoFile.updateUser("password", "inputPassword"); });
         bindClick("btnGenerateToken", function () { GoFile.generateNewToken(); });
-        bindClick("btnCreateUser", function () { GoFile.createUser(); });
-        bindClick("btnManageUser", function () { GoFile.manageUser(); });
         bindClick("btnDeleteImage", function () { GoFile.deleteImage(); });
 
         document.querySelectorAll("[data-save-option]").forEach(function (btn) {
@@ -410,19 +887,934 @@
             });
         });
 
-        /* Admin Permission & Stat Options */
-        var permValues = {
+        /* ---------- Self Profile & Personal Invite ---------- */
+        async function loadSelfProfile() {
+            try {
+                var res = await fetch("/api/user/self");
+                var result = await res.json();
+                if (!result.success || !result.data) return;
+                var u = result.data.user;
+                var allowUserInvite = result.data.allowUserInvite;
+                var registerMode = result.data.registerMode;
+
+                var avatar = document.getElementById("selfAvatar");
+                if (avatar) {
+                    var label = (u.displayName || u.username || "U").trim();
+                    avatar.textContent = label.slice(0, 1).toUpperCase();
+                }
+                var dnEl = document.getElementById("selfDisplayName");
+                if (dnEl) dnEl.textContent = u.displayName || u.username;
+
+                var badgeEl = document.getElementById("selfRoleBadge");
+                if (badgeEl) {
+                    var b = roleBadgeForUser(u);
+                    badgeEl.className = b.className;
+                    badgeEl.textContent = b.textContent;
+                }
+
+                var descEl = document.getElementById("selfMembershipDesc");
+                if (descEl) {
+                    if (u.role === 10) {
+                        descEl.textContent = "拥有系统全部管理权限";
+                    } else if (u.role === 5 && u.isVipActive) {
+                        descEl.textContent = u.vipExpireAt > 0
+                            ? ("VIP 会员有效至：" + formatTime(u.vipExpireAt))
+                            : "永久 VIP 会员，尊享全站 VIP 权限";
+                    } else if (u.role === 5 && u.isVipExpired) {
+                        descEl.textContent = "VIP 会员已于 " + formatTime(u.vipExpireAt) + " 到期，当前按普通用户权限访问";
+                    } else {
+                        descEl.textContent = "当前为普通注册会员";
+                    }
+                }
+
+                var cntEl = document.getElementById("selfInviteCount");
+                if (cntEl) cntEl.textContent = (u.inviteCount || 0) + " 人";
+
+                var codeInput = document.getElementById("selfInviteCodeInput");
+                var linkInput = document.getElementById("selfInviteLinkInput");
+                if (codeInput) codeInput.value = u.inviteCode || "";
+                if (linkInput) linkInput.value = buildPersonalInviteUrl(u.inviteCode || "");
+
+                var statusBadge = document.getElementById("selfInviteStatusBadge");
+                var hintEl = document.getElementById("selfInviteHint");
+                if (statusBadge && hintEl) {
+                    if (registerMode === "closed") {
+                        statusBadge.className = "badge badge-muted";
+                        statusBadge.textContent = "注册已关闭";
+                        hintEl.textContent = "管理员当前已关闭站点注册，待开启注册后好友即可通过此链接加入。";
+                    } else if (!allowUserInvite) {
+                        statusBadge.className = "badge badge-warn";
+                        statusBadge.textContent = "个人邀请已暂停";
+                        hintEl.textContent = "管理员当前仅开放管理员邀请码注册，个人邀请链接暂不可用。";
+                    } else {
+                        statusBadge.className = "badge badge-ok";
+                        statusBadge.textContent = "个人邀请已开放";
+                        hintEl.textContent = "分享你的专属邀请链接或邀请码，好友通过链接打开注册页时将自动填充邀请码。";
+                    }
+                }
+
+                var tbody = document.getElementById("selfInviteRecordsBody");
+                if (tbody) {
+                    tbody.replaceChildren();
+                    var records = result.data.invitedRecords || [];
+                    if (records.length === 0) {
+                        var cell = tbody.insertRow().insertCell();
+                        cell.colSpan = 3;
+                        cell.className = "muted";
+                        cell.style.textAlign = "center";
+                        cell.textContent = "暂未邀请任何成员";
+                    } else {
+                        records.forEach(function (rec) {
+                            var row = tbody.insertRow();
+                            row.insertCell().textContent = rec.inviteeName || "-";
+                            var codeCell = row.insertCell();
+                            var codeEl = document.createElement("code");
+                            codeEl.textContent = rec.code || "-";
+                            codeCell.appendChild(codeEl);
+                            row.insertCell().textContent = formatTime(rec.createdAt);
+                        });
+                    }
+                }
+            } catch (_) {
+                // Ignore transient errors
+            }
+        }
+
+        bindClick("btnSelfInviteQR", function () {
+            var linkInput = document.getElementById("selfInviteLinkInput");
+            if (linkInput && linkInput.value) {
+                GoFile.showQRCode(linkInput.value);
+            }
+        });
+
+        bindClick("btnResetSelfInviteCode", async function () {
+            var ok = await GoFile.confirmAction({
+                title: "重置个人邀请码",
+                message: "重置后旧的个人邀请链接将立即失效，已注册的好友记录不受影响。确定继续吗？",
+                confirmText: "确认重置",
+                danger: false
+            });
+            if (!ok) return;
+            try {
+                var res = await fetch("/api/user/invite_code/reset", { method: "POST" });
+                var result = await res.json();
+                if (result.success) {
+                    GoFile.showToast("个人邀请码已重置", "success");
+                    loadSelfProfile();
+                } else {
+                    GoFile.showToast(result.message || "重置失败", "danger");
+                }
+            } catch (err) {
+                GoFile.showToast("请求失败：" + err.message, "danger");
+            }
+        });
+
+        /* ---------- Admin: Member Management ---------- */
+        var memberState = { page: 1, pageSize: 12, total: 0, items: [] };
+        var memberSearchTimer = null;
+
+        async function loadMembers() {
+            if (!isAdmin) return;
+            var keyword = (document.getElementById("memberSearchInput") || {}).value || "";
+            var role = (document.getElementById("memberRoleFilter") || {}).value || "";
+            var status = (document.getElementById("memberStatusFilter") || {}).value || "0";
+            var qs = new URLSearchParams({
+                keyword: keyword.trim(),
+                role: role,
+                status: status,
+                page: String(memberState.page),
+                pageSize: String(memberState.pageSize)
+            });
+            try {
+                var res = await fetch("/api/members?" + qs.toString());
+                var result = await res.json();
+                if (!result.success) throw new Error(result.message || "加载失败");
+                var data = result.data || {};
+                memberState.total = data.total || 0;
+                memberState.items = data.items || [];
+                var stats = data.stats || {};
+                var setText = function (id, val) {
+                    var el = document.getElementById(id);
+                    if (el) el.textContent = String(val ?? 0);
+                };
+                setText("kpiMemberTotal", stats.total);
+                setText("kpiMemberVip", stats.activeVip);
+                setText("kpiMemberInvited", stats.invited);
+                setText("kpiMemberDisabled", stats.disabled);
+                renderMembersTable();
+            } catch (err) {
+                GoFile.showToast("加载会员列表失败：" + err.message, "danger");
+            }
+        }
+
+        function renderMembersTable() {
+            var tbody = document.getElementById("memberTableBody");
+            if (!tbody) return;
+            tbody.replaceChildren();
+            if (!memberState.items.length) {
+                var cell = tbody.insertRow().insertCell();
+                cell.colSpan = 6;
+                cell.className = "muted";
+                cell.style.textAlign = "center";
+                cell.style.padding = "24px 12px";
+                cell.textContent = "暂无符合条件的会员";
+            } else {
+                memberState.items.forEach(function (u) {
+                    var row = tbody.insertRow();
+
+                    /* Member info */
+                    var c1 = row.insertCell();
+                    var s1 = document.createElement("div");
+                    s1.className = "cell-stack";
+                    var p1 = document.createElement("span");
+                    p1.className = "cell-primary";
+                    p1.textContent = u.displayName && u.displayName !== u.username
+                        ? (u.displayName + " (" + u.username + ")")
+                        : u.username;
+                    s1.appendChild(p1);
+                    if (u.remark) {
+                        var sub1 = document.createElement("span");
+                        sub1.className = "cell-sub";
+                        sub1.textContent = "备注：" + u.remark;
+                        s1.appendChild(sub1);
+                    }
+                    c1.appendChild(s1);
+
+                    /* Role & VIP expiry */
+                    var c2 = row.insertCell();
+                    var s2 = document.createElement("div");
+                    s2.className = "cell-stack";
+                    var badgeWrap = document.createElement("div");
+                    badgeWrap.appendChild(roleBadgeForUser(u));
+                    s2.appendChild(badgeWrap);
+                    if (u.role === 5) {
+                        var sub2 = document.createElement("span");
+                        sub2.className = "cell-sub";
+                        sub2.textContent = u.vipExpireAt > 0
+                            ? ((u.isVipExpired ? "已过期：" : "有效期至：") + formatTime(u.vipExpireAt))
+                            : "永久 VIP";
+                        s2.appendChild(sub2);
+                    }
+                    c2.appendChild(s2);
+
+                    /* Status */
+                    var c3 = row.insertCell();
+                    c3.appendChild(u.status === 1
+                        ? makeBadge("正常", "badge-ok")
+                        : makeBadge("已封禁", "badge-danger"));
+
+                    /* Invite relation */
+                    var c4 = row.insertCell();
+                    var s4 = document.createElement("div");
+                    s4.className = "cell-stack";
+                    var p4 = document.createElement("span");
+                    p4.className = "cell-sub";
+                    p4.textContent = u.invitedByName
+                        ? ("邀请人：" + u.invitedByName + (u.usedInviteCode ? " (" + u.usedInviteCode + ")" : ""))
+                        : "邀请人：-";
+                    var p4b = document.createElement("span");
+                    p4b.className = "cell-sub";
+                    p4b.textContent = "已邀请：" + (u.inviteCount || 0) + " 人 · 码 " + (u.inviteCode || "-");
+                    s4.append(p4, p4b);
+                    c4.appendChild(s4);
+
+                    /* Timestamps */
+                    var c5 = row.insertCell();
+                    var s5 = document.createElement("div");
+                    s5.className = "cell-stack";
+                    var p5 = document.createElement("span");
+                    p5.className = "cell-sub";
+                    p5.textContent = "注册：" + formatTime(u.createdAt);
+                    var p5b = document.createElement("span");
+                    p5b.className = "cell-sub";
+                    p5b.textContent = "登录：" + formatTime(u.lastLoginAt);
+                    s5.append(p5, p5b);
+                    c5.appendChild(s5);
+
+                    /* Actions */
+                    var c6 = row.insertCell();
+                    var act = document.createElement("div");
+                    act.className = "cell-actions";
+
+                    var editBtn = document.createElement("button");
+                    editBtn.type = "button";
+                    editBtn.className = "btn btn-outline btn-sm";
+                    editBtn.textContent = "编辑";
+                    editBtn.addEventListener("click", function () { openEditMemberModal(u); });
+                    act.appendChild(editBtn);
+
+                    if (u.id !== currentUserId) {
+                        var toggleBtn = document.createElement("button");
+                        toggleBtn.type = "button";
+                        toggleBtn.className = u.status === 1 ? "btn btn-outline btn-sm" : "btn btn-primary btn-sm";
+                        toggleBtn.textContent = u.status === 1 ? "封禁" : "解封";
+                        toggleBtn.addEventListener("click", function () { toggleMemberStatus(u); });
+                        act.appendChild(toggleBtn);
+
+                        var delBtn = document.createElement("button");
+                        delBtn.type = "button";
+                        delBtn.className = "btn btn-danger btn-sm";
+                        delBtn.textContent = "删除";
+                        delBtn.addEventListener("click", function () { deleteMember(u); });
+                        act.appendChild(delBtn);
+                    }
+                    c6.appendChild(act);
+                });
+            }
+
+            var totalPages = Math.max(1, Math.ceil(memberState.total / memberState.pageSize));
+            var info = document.getElementById("memberPagerInfo");
+            if (info) info.textContent = "第 " + memberState.page + " / " + totalPages + " 页 · 共 " + memberState.total + " 位会员";
+            var prev = document.getElementById("btnMemberPrev");
+            var next = document.getElementById("btnMemberNext");
+            if (prev) prev.disabled = memberState.page <= 1;
+            if (next) next.disabled = memberState.page >= totalPages;
+        }
+
+        function syncCreateUserVipVisibility() {
+            var sel = document.getElementById("newUserType");
+            var wrap = document.getElementById("newUserVipDaysWrap");
+            if (sel && wrap) wrap.hidden = sel.value !== "5";
+        }
+
+        function syncEditMemberVipVisibility() {
+            var roleSel = document.getElementById("editMemberRole");
+            var panel = document.getElementById("editMemberVipPanel");
+            var modeSel = document.getElementById("editMemberVipMode");
+            var daysWrap = document.getElementById("editMemberVipDaysWrap");
+            var dateWrap = document.getElementById("editMemberVipDateWrap");
+            if (!roleSel || !panel) return;
+            var isVip = roleSel.value === "5";
+            panel.hidden = !isVip;
+            if (isVip && modeSel) {
+                var mode = modeSel.value;
+                if (daysWrap) daysWrap.hidden = !(mode === "days" || mode === "extend_days");
+                if (dateWrap) dateWrap.hidden = mode !== "timestamp";
+            }
+        }
+
+        function openEditMemberModal(u) {
+            document.getElementById("editMemberId").value = String(u.id);
+            document.getElementById("editMemberUsername").value = u.username;
+            document.getElementById("editMemberDisplayName").value = u.displayName || "";
+            document.getElementById("editMemberRole").value = String(u.role);
+            document.getElementById("editMemberStatus").value = String(u.status);
+            document.getElementById("editMemberPassword").value = "";
+            document.getElementById("editMemberRemark").value = u.remark || "";
+
+            var modeSel = document.getElementById("editMemberVipMode");
+            modeSel.value = u.role === 5 ? "keep" : "days";
+            document.getElementById("editMemberVipDays").value = "30";
+            document.getElementById("editMemberVipDate").value = toDatetimeLocalValue(u.vipExpireAt || (Math.floor(Date.now() / 1000) + 30 * 86400));
+
+            var hint = document.getElementById("editMemberVipCurrentHint");
+            if (hint) {
+                if (u.role === 5) {
+                    hint.textContent = u.vipExpireAt > 0
+                        ? ("当前 VIP 到期时间：" + formatTime(u.vipExpireAt) + (u.isVipExpired ? "（已过期）" : ""))
+                        : "当前为永久 VIP 会员";
+                } else {
+                    hint.textContent = "将角色切换为 VIP 会员后，可设置有效期或设为永久 VIP。";
+                }
+            }
+
+            syncEditMemberVipVisibility();
+            GoFile.showModal("editMemberModal");
+        }
+
+        async function toggleMemberStatus(u) {
+            var nextStatus = u.status === 1 ? 2 : 1;
+            var label = nextStatus === 2 ? "封禁" : "解封";
+            var ok = await GoFile.confirmAction({
+                title: label + "会员",
+                message: "确定要" + label + "会员「" + u.username + "」吗？",
+                confirmText: "确认" + label,
+                danger: nextStatus === 2
+            });
+            if (!ok) return;
+            try {
+                var res = await fetch("/api/members/" + u.id, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ status: nextStatus })
+                });
+                var result = await res.json();
+                if (result.success) {
+                    GoFile.showToast("已" + label + "会员：" + u.username, "success");
+                    loadMembers();
+                } else {
+                    GoFile.showToast(result.message || "操作失败", "danger");
+                }
+            } catch (err) {
+                GoFile.showToast("请求失败：" + err.message, "danger");
+            }
+        }
+
+        async function deleteMember(u) {
+            var ok = await GoFile.confirmAction({
+                title: "删除会员",
+                message: "确定要永久删除会员「" + u.username + "」吗？此操作不可撤销。",
+                confirmText: "确认删除",
+                danger: true
+            });
+            if (!ok) return;
+            try {
+                var res = await fetch("/api/members/" + u.id, { method: "DELETE" });
+                var result = await res.json();
+                if (result.success) {
+                    GoFile.showToast("已删除会员：" + u.username, "success");
+                    loadMembers();
+                } else {
+                    GoFile.showToast(result.message || "删除失败", "danger");
+                }
+            } catch (err) {
+                GoFile.showToast("请求失败：" + err.message, "danger");
+            }
+        }
+
+        if (isAdmin) {
+            var newUserTypeEl = document.getElementById("newUserType");
+            if (newUserTypeEl) newUserTypeEl.addEventListener("change", syncCreateUserVipVisibility);
+            var editMemberRoleEl = document.getElementById("editMemberRole");
+            if (editMemberRoleEl) editMemberRoleEl.addEventListener("change", syncEditMemberVipVisibility);
+            var editMemberVipModeEl = document.getElementById("editMemberVipMode");
+            if (editMemberVipModeEl) editMemberVipModeEl.addEventListener("change", syncEditMemberVipVisibility);
+
+            bindClick("btnOpenCreateMember", function () {
+                document.getElementById("newUserName").value = "";
+                document.getElementById("newUserDisplayName").value = "";
+                document.getElementById("newUserPassword").value = "";
+                document.getElementById("newUserType").value = "1";
+                document.getElementById("newUserVipDays").value = "30";
+                document.getElementById("newUserRemark").value = "";
+                syncCreateUserVipVisibility();
+                GoFile.showModal("createMemberModal");
+            });
+
+            bindClick("btnCreateUser", async function () {
+                var username = document.getElementById("newUserName").value.trim();
+                var displayName = document.getElementById("newUserDisplayName").value.trim();
+                var password = document.getElementById("newUserPassword").value;
+                var role = Number(document.getElementById("newUserType").value);
+                var vipDays = Number(document.getElementById("newUserVipDays").value || 0);
+                var remark = document.getElementById("newUserRemark").value.trim();
+                if (!username || !password) {
+                    GoFile.showToast("请填写用户名和初始密码", "danger");
+                    return;
+                }
+                try {
+                    var res = await fetch("/api/user", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            username: username,
+                            displayName: displayName,
+                            password: password,
+                            role: role,
+                            vipDays: role === 5 ? vipDays : 0,
+                            remark: remark
+                        })
+                    });
+                    var result = await res.json();
+                    if (result.success) {
+                        GoFile.closeModal("createMemberModal");
+                        GoFile.showToast("已添加会员：" + username, "success");
+                        memberState.page = 1;
+                        loadMembers();
+                    } else {
+                        GoFile.showToast(result.message || "添加失败", "danger");
+                    }
+                } catch (err) {
+                    GoFile.showToast("请求失败：" + err.message, "danger");
+                }
+            });
+
+            bindClick("btnSaveMemberEdit", async function () {
+                var id = document.getElementById("editMemberId").value;
+                var role = Number(document.getElementById("editMemberRole").value);
+                var status = Number(document.getElementById("editMemberStatus").value);
+                var payload = {
+                    displayName: document.getElementById("editMemberDisplayName").value.trim(),
+                    role: role,
+                    status: status,
+                    remark: document.getElementById("editMemberRemark").value.trim()
+                };
+                var pw = document.getElementById("editMemberPassword").value;
+                if (pw) payload.password = pw;
+
+                if (role === 5) {
+                    var vipMode = document.getElementById("editMemberVipMode").value;
+                    payload.vipMode = vipMode;
+                    if (vipMode === "days" || vipMode === "extend_days") {
+                        payload.vipDays = Number(document.getElementById("editMemberVipDays").value || 0);
+                    } else if (vipMode === "timestamp") {
+                        var dt = document.getElementById("editMemberVipDate").value;
+                        if (!dt) {
+                            GoFile.showToast("请选择 VIP 到期日期时间", "danger");
+                            return;
+                        }
+                        payload.vipExpireAt = Math.floor(new Date(dt).getTime() / 1000);
+                    }
+                }
+
+                try {
+                    var res = await fetch("/api/members/" + encodeURIComponent(id), {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    var result = await res.json();
+                    if (result.success) {
+                        GoFile.closeModal("editMemberModal");
+                        GoFile.showToast("会员信息已保存", "success");
+                        loadMembers();
+                    } else {
+                        GoFile.showToast(result.message || "保存失败", "danger");
+                    }
+                } catch (err) {
+                    GoFile.showToast("请求失败：" + err.message, "danger");
+                }
+            });
+
+            var mSearch = document.getElementById("memberSearchInput");
+            if (mSearch) {
+                mSearch.addEventListener("input", function () {
+                    clearTimeout(memberSearchTimer);
+                    memberSearchTimer = setTimeout(function () {
+                        memberState.page = 1;
+                        loadMembers();
+                    }, 300);
+                });
+            }
+            ["memberRoleFilter", "memberStatusFilter"].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.addEventListener("change", function () {
+                    memberState.page = 1;
+                    loadMembers();
+                });
+            });
+            bindClick("btnRefreshMembers", loadMembers);
+            bindClick("btnMemberPrev", function () {
+                if (memberState.page > 1) { memberState.page -= 1; loadMembers(); }
+            });
+            bindClick("btnMemberNext", function () {
+                var totalPages = Math.max(1, Math.ceil(memberState.total / memberState.pageSize));
+                if (memberState.page < totalPages) { memberState.page += 1; loadMembers(); }
+            });
+        }
+
+        /* ---------- Admin: Invite Code Management ---------- */
+        var inviteState = { page: 1, pageSize: 12, total: 0, items: [] };
+        var recordState = { page: 1, pageSize: 12, total: 0, items: [] };
+        var lastGeneratedCodes = [];
+        var inviteSearchTimer = null;
+
+        async function loadInvites() {
+            if (!isAdmin) return;
+            var keyword = (document.getElementById("inviteSearchInput") || {}).value || "";
+            var state = (document.getElementById("inviteStateFilter") || {}).value || "";
+            var qs = new URLSearchParams({
+                keyword: keyword.trim(),
+                state: state,
+                page: String(inviteState.page),
+                pageSize: String(inviteState.pageSize)
+            });
+            try {
+                var res = await fetch("/api/invites?" + qs.toString());
+                var result = await res.json();
+                if (!result.success) throw new Error(result.message || "加载失败");
+                var data = result.data || {};
+                inviteState.total = data.total || 0;
+                inviteState.items = data.items || [];
+                renderInvitesTable();
+            } catch (err) {
+                GoFile.showToast("加载邀请码失败：" + err.message, "danger");
+            }
+        }
+
+        function inviteStateBadge(state) {
+            switch (state) {
+                case "active": return makeBadge("可用", "badge-ok");
+                case "exhausted": return makeBadge("已用完", "badge-muted");
+                case "expired": return makeBadge("已过期", "badge-warn");
+                case "disabled": return makeBadge("已禁用", "badge-danger");
+                default: return makeBadge(state || "-", "badge-muted");
+            }
+        }
+
+        function invitePerkBadge(role, vipDays) {
+            if (role === 5) {
+                var txt = vipDays > 0 ? ("VIP " + vipDays + "天") : "永久 VIP";
+                return makeBadge(txt, "badge-vip");
+            }
+            return makeBadge("普通用户", "badge-muted");
+        }
+
+        function renderInvitesTable() {
+            var tbody = document.getElementById("inviteTableBody");
+            if (!tbody) return;
+            tbody.replaceChildren();
+            if (!inviteState.items.length) {
+                var cell = tbody.insertRow().insertCell();
+                cell.colSpan = 7;
+                cell.className = "muted";
+                cell.style.textAlign = "center";
+                cell.style.padding = "24px 12px";
+                cell.textContent = "暂无邀请码，请在上方生成";
+            } else {
+                inviteState.items.forEach(function (ic) {
+                    var row = tbody.insertRow();
+
+                    var c1 = row.insertCell();
+                    var codeEl = document.createElement("code");
+                    codeEl.textContent = ic.code;
+                    c1.appendChild(codeEl);
+
+                    var c2 = row.insertCell();
+                    c2.appendChild(invitePerkBadge(ic.role, ic.vipDays));
+
+                    var c3 = row.insertCell();
+                    c3.className = "tabular";
+                    c3.textContent = ic.maxUses > 0 ? (ic.usedCount + " / " + ic.maxUses) : (ic.usedCount + " / 不限");
+
+                    var c4 = row.insertCell();
+                    c4.textContent = ic.expiresAt > 0 ? formatTime(ic.expiresAt) : "永不过期";
+
+                    var c5 = row.insertCell();
+                    c5.appendChild(inviteStateBadge(ic.state));
+
+                    var c6 = row.insertCell();
+                    var s6 = document.createElement("div");
+                    s6.className = "cell-stack";
+                    var p6 = document.createElement("span");
+                    p6.textContent = ic.remark || "-";
+                    var p6b = document.createElement("span");
+                    p6b.className = "cell-sub";
+                    p6b.textContent = "创建：" + (ic.creatorName || "-") + " · " + formatTime(ic.createdAt);
+                    s6.append(p6, p6b);
+                    c6.appendChild(s6);
+
+                    var c7 = row.insertCell();
+                    var act = document.createElement("div");
+                    act.className = "cell-actions";
+
+                    var copyCodeBtn = document.createElement("button");
+                    copyCodeBtn.type = "button";
+                    copyCodeBtn.className = "btn btn-outline btn-sm";
+                    copyCodeBtn.textContent = "复制码";
+                    copyCodeBtn.addEventListener("click", async function () {
+                        var ok = await GoFile.copyText(ic.code);
+                        GoFile.showToast(ok ? ("已复制邀请码：" + ic.code) : "复制失败", ok ? "success" : "danger");
+                    });
+
+                    var copyLinkBtn = document.createElement("button");
+                    copyLinkBtn.type = "button";
+                    copyLinkBtn.className = "btn btn-outline btn-sm";
+                    copyLinkBtn.textContent = "复制链接";
+                    copyLinkBtn.addEventListener("click", async function () {
+                        var url = buildInviteUrl(ic.code);
+                        var ok = await GoFile.copyText(url);
+                        GoFile.showToast(ok ? "已复制邀请注册链接" : "复制失败", ok ? "success" : "danger");
+                    });
+
+                    var qrBtn = document.createElement("button");
+                    qrBtn.type = "button";
+                    qrBtn.className = "btn btn-ghost btn-sm";
+                    qrBtn.textContent = "二维码";
+                    qrBtn.addEventListener("click", function () {
+                        GoFile.showQRCode(buildInviteUrl(ic.code));
+                    });
+
+                    var toggleBtn = document.createElement("button");
+                    toggleBtn.type = "button";
+                    toggleBtn.className = "btn btn-outline btn-sm";
+                    toggleBtn.textContent = ic.status === 1 ? "禁用" : "启用";
+                    toggleBtn.addEventListener("click", async function () {
+                        var nextStatus = ic.status === 1 ? 2 : 1;
+                        try {
+                            var res = await fetch("/api/invites/" + ic.id, {
+                                method: "PUT",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ status: nextStatus })
+                            });
+                            var result = await res.json();
+                            if (result.success) {
+                                GoFile.showToast(nextStatus === 1 ? "邀请码已启用" : "邀请码已禁用", "success");
+                                loadInvites();
+                            } else {
+                                GoFile.showToast(result.message || "操作失败", "danger");
+                            }
+                        } catch (err) {
+                            GoFile.showToast("请求失败：" + err.message, "danger");
+                        }
+                    });
+
+                    var delBtn = document.createElement("button");
+                    delBtn.type = "button";
+                    delBtn.className = "btn btn-danger btn-sm";
+                    delBtn.textContent = "删除";
+                    delBtn.addEventListener("click", async function () {
+                        var ok = await GoFile.confirmAction({
+                            title: "删除邀请码",
+                            message: "确定要删除邀请码「" + ic.code + "」吗？",
+                            confirmText: "确认删除",
+                            danger: true
+                        });
+                        if (!ok) return;
+                        try {
+                            var res = await fetch("/api/invites/" + ic.id, { method: "DELETE" });
+                            var result = await res.json();
+                            if (result.success) {
+                                GoFile.showToast("已删除邀请码", "success");
+                                loadInvites();
+                            } else {
+                                GoFile.showToast(result.message || "删除失败", "danger");
+                            }
+                        } catch (err) {
+                            GoFile.showToast("请求失败：" + err.message, "danger");
+                        }
+                    });
+
+                    act.append(copyCodeBtn, copyLinkBtn, qrBtn, toggleBtn, delBtn);
+                    c7.appendChild(act);
+                });
+            }
+
+            var totalPages = Math.max(1, Math.ceil(inviteState.total / inviteState.pageSize));
+            var info = document.getElementById("invitePagerInfo");
+            if (info) info.textContent = "第 " + inviteState.page + " / " + totalPages + " 页 · 共 " + inviteState.total + " 个邀请码";
+            var prev = document.getElementById("btnInvitePrev");
+            var next = document.getElementById("btnInviteNext");
+            if (prev) prev.disabled = inviteState.page <= 1;
+            if (next) next.disabled = inviteState.page >= totalPages;
+        }
+
+        async function loadInviteRecords() {
+            if (!isAdmin) return;
+            var code = (document.getElementById("recordCodeFilter") || {}).value || "";
+            var qs = new URLSearchParams({
+                code: code.trim(),
+                page: String(recordState.page),
+                pageSize: String(recordState.pageSize)
+            });
+            try {
+                var res = await fetch("/api/invites/records?" + qs.toString());
+                var result = await res.json();
+                if (!result.success) throw new Error(result.message || "加载失败");
+                var data = result.data || {};
+                recordState.total = data.total || 0;
+                recordState.items = data.items || [];
+                renderInviteRecordsTable();
+            } catch (err) {
+                GoFile.showToast("加载邀请记录失败：" + err.message, "danger");
+            }
+        }
+
+        function renderInviteRecordsTable() {
+            var tbody = document.getElementById("inviteRecordsBody");
+            if (!tbody) return;
+            tbody.replaceChildren();
+            if (!recordState.items.length) {
+                var cell = tbody.insertRow().insertCell();
+                cell.colSpan = 6;
+                cell.className = "muted";
+                cell.style.textAlign = "center";
+                cell.style.padding = "20px 12px";
+                cell.textContent = "暂无邀请注册记录";
+            } else {
+                recordState.items.forEach(function (rec) {
+                    var row = tbody.insertRow();
+                    var c1 = row.insertCell();
+                    c1.className = "cell-primary";
+                    c1.textContent = rec.inviteeName || "-";
+
+                    var c2 = row.insertCell();
+                    c2.appendChild(rec.codeType === "admin_code"
+                        ? makeBadge("管理员邀请码", "badge-accent")
+                        : makeBadge("用户邀请", "badge-ok"));
+
+                    row.insertCell().textContent = rec.inviterName || "-";
+
+                    var c4 = row.insertCell();
+                    var codeEl = document.createElement("code");
+                    codeEl.textContent = rec.code || "-";
+                    c4.appendChild(codeEl);
+
+                    var c5 = row.insertCell();
+                    c5.appendChild(invitePerkBadge(rec.grantedRole, rec.grantedVipDays));
+
+                    row.insertCell().textContent = formatTime(rec.createdAt);
+                });
+            }
+
+            var totalPages = Math.max(1, Math.ceil(recordState.total / recordState.pageSize));
+            var info = document.getElementById("recordPagerInfo");
+            if (info) info.textContent = "第 " + recordState.page + " / " + totalPages + " 页 · 共 " + recordState.total + " 条记录";
+            var prev = document.getElementById("btnRecordPrev");
+            var next = document.getElementById("btnRecordNext");
+            if (prev) prev.disabled = recordState.page <= 1;
+            if (next) next.disabled = recordState.page >= totalPages;
+        }
+
+        if (isAdmin) {
+            var genRoleSel = document.getElementById("inviteGenRole");
+            var genVipWrap = document.getElementById("inviteGenVipDaysWrap");
+            if (genRoleSel && genVipWrap) {
+                var syncGenVip = function () { genVipWrap.hidden = genRoleSel.value !== "5"; };
+                genRoleSel.addEventListener("change", syncGenVip);
+                syncGenVip();
+            }
+
+            document.querySelectorAll("[data-vip-preset]").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    var input = document.getElementById("inviteGenVipDays");
+                    if (input) input.value = btn.dataset.vipPreset;
+                });
+            });
+
+            bindClick("btnGenerateInvites", async function () {
+                var count = Number(document.getElementById("inviteGenCount").value || 1);
+                var customCode = document.getElementById("inviteGenCustomCode").value.trim().toUpperCase();
+                var maxUses = Number(document.getElementById("inviteGenMaxUses").value || 0);
+                var role = Number(document.getElementById("inviteGenRole").value || 1);
+                var vipDays = role === 5 ? Number(document.getElementById("inviteGenVipDays").value || 0) : 0;
+                var expireDays = Number(document.getElementById("inviteGenExpireDays").value || 0);
+                var remark = document.getElementById("inviteGenRemark").value.trim();
+
+                var btn = document.getElementById("btnGenerateInvites");
+                if (btn) btn.classList.add("is-loading");
+                try {
+                    var res = await fetch("/api/invites", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            count: count,
+                            customCode: customCode,
+                            maxUses: maxUses,
+                            role: role,
+                            vipDays: vipDays,
+                            expireDays: expireDays,
+                            remark: remark
+                        })
+                    });
+                    var result = await res.json();
+                    if (!result.success) {
+                        GoFile.showToast(result.message || "生成失败", "danger");
+                        return;
+                    }
+                    var items = result.data || [];
+                    lastGeneratedCodes = items.map(function (i) { return i.code; });
+                    var box = document.getElementById("generatedCodesBox");
+                    var list = document.getElementById("generatedCodesList");
+                    var title = document.getElementById("generatedCodesTitle");
+                    if (title) title.textContent = "本次成功生成 " + lastGeneratedCodes.length + " 个邀请码（点击单个即可复制）";
+                    if (list) {
+                        list.replaceChildren();
+                        lastGeneratedCodes.forEach(function (code) {
+                            var chip = document.createElement("button");
+                            chip.type = "button";
+                            chip.className = "generated-code-chip";
+                            chip.textContent = code;
+                            chip.addEventListener("click", async function () {
+                                var ok = await GoFile.copyText(code);
+                                GoFile.showToast(ok ? ("已复制：" + code) : "复制失败", ok ? "success" : "danger");
+                            });
+                            list.appendChild(chip);
+                        });
+                    }
+                    if (box) box.classList.remove("is-hidden");
+                    document.getElementById("inviteGenCustomCode").value = "";
+                    GoFile.showToast("已生成 " + lastGeneratedCodes.length + " 个邀请码", "success");
+                    inviteState.page = 1;
+                    loadInvites();
+                } catch (err) {
+                    GoFile.showToast("请求失败：" + err.message, "danger");
+                } finally {
+                    if (btn) btn.classList.remove("is-loading");
+                }
+            });
+
+            bindClick("btnCopyAllGenCodes", async function () {
+                if (!lastGeneratedCodes.length) return;
+                var ok = await GoFile.copyText(lastGeneratedCodes.join("\n"));
+                GoFile.showToast(ok ? "已复制全部邀请码" : "复制失败", ok ? "success" : "danger");
+            });
+
+            bindClick("btnCopyAllGenLinks", async function () {
+                if (!lastGeneratedCodes.length) return;
+                var ok = await GoFile.copyText(lastGeneratedCodes.map(buildInviteUrl).join("\n"));
+                GoFile.showToast(ok ? "已复制全部邀请链接" : "复制失败", ok ? "success" : "danger");
+            });
+
+            var iSearch = document.getElementById("inviteSearchInput");
+            if (iSearch) {
+                iSearch.addEventListener("input", function () {
+                    clearTimeout(inviteSearchTimer);
+                    inviteSearchTimer = setTimeout(function () {
+                        inviteState.page = 1;
+                        loadInvites();
+                    }, 300);
+                });
+            }
+            var iFilter = document.getElementById("inviteStateFilter");
+            if (iFilter) iFilter.addEventListener("change", function () {
+                inviteState.page = 1;
+                loadInvites();
+            });
+            bindClick("btnRefreshInvites", loadInvites);
+            bindClick("btnInvitePrev", function () {
+                if (inviteState.page > 1) { inviteState.page -= 1; loadInvites(); }
+            });
+            bindClick("btnInviteNext", function () {
+                var totalPages = Math.max(1, Math.ceil(inviteState.total / inviteState.pageSize));
+                if (inviteState.page < totalPages) { inviteState.page += 1; loadInvites(); }
+            });
+
+            var recFilter = document.getElementById("recordCodeFilter");
+            if (recFilter) {
+                recFilter.addEventListener("keydown", function (e) {
+                    if (e.key === "Enter") {
+                        recordState.page = 1;
+                        loadInviteRecords();
+                    }
+                });
+            }
+            bindClick("btnRefreshRecords", function () {
+                recordState.page = 1;
+                loadInviteRecords();
+            });
+            bindClick("btnRecordPrev", function () {
+                if (recordState.page > 1) { recordState.page -= 1; loadInviteRecords(); }
+            });
+            bindClick("btnRecordNext", function () {
+                var totalPages = Math.max(1, Math.ceil(recordState.total / recordState.pageSize));
+                if (recordState.page < totalPages) { recordState.page += 1; loadInviteRecords(); }
+            });
+        }
+
+        /* ---------- Admin Permission, Register & Stat Options ---------- */
+        var optionInitValues = {
             FileUploadPermission: "{{.FileUploadPermission}}",
             FileDownloadPermission: "{{.FileDownloadPermission}}",
             ImageUploadPermission: "{{.ImageUploadPermission}}",
-            ImageDownloadPermission: "{{.ImageDownloadPermission}}"
+            ImageDownloadPermission: "{{.ImageDownloadPermission}}",
+            RegisterMode: "{{.RegisterMode}}",
+            AllowUserInvite: "{{.AllowUserInvite}}"
         };
-        Object.keys(permValues).forEach(function (key) {
+        Object.keys(optionInitValues).forEach(function (key) {
             var el = document.getElementById(key);
             if (!el) return;
-            el.value = permValues[key];
+            el.value = optionInitValues[key];
             el.addEventListener("change", function () {
-                GoFile.updateOption(key, key);
+                var prev = optionInitValues[key];
+                GoFile.updateOption(key, key, prev).then(function (ok) {
+                    if (ok) {
+                        optionInitValues[key] = el.value;
+                        if (key === "RegisterMode" || key === "AllowUserInvite") {
+                            loadedTabs.userTab = false;
+                        }
+                    }
+                });
             });
         });
 
@@ -661,6 +2053,10 @@
             }
             loadStats();
         }
+
+        /* Activate initial tab after all handlers & loaders are wired */
+        var params = new URLSearchParams(window.location.search);
+        openTab(params.get("tab") || defaultTab, false);
     });
 </script>
 </body>
